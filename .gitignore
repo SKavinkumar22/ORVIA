@@ -63,3 +63,5 @@ playwright/.auth/
 /apps/api/.claude/
 /apps/api/.windsurf/
 *.bak
+
+/apps/api/.agents/
