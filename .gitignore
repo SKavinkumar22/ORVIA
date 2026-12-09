@@ -1,0 +1,65 @@
+﻿# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Testing
+playwright-report/
+test-results/
+
+# Generated Prisma client
+**/generated/prisma/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+.cache/
+
+# Local development backups
+/backups/
+
+# Generated Lighthouse reports
+lighthouse-*.html
+lighthouse-*.json
+
+# Sensitive files
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Local database backups
+*.dump
+*.backup
+
+# Additional testing artifacts
+playwright/.cache/
+playwright/.auth/
+
+# Local environment configurations
+*.local
+
+# Editor configurations
+.idea//apps/api/.agents/
+/apps/api/.claude/
+/apps/api/.windsurf/
+*.bak

@@ -1,0 +1,16 @@
+{
+  "name": "orvia",
+  "version": "1.0.0",
+  "description": "Interplanetary Travel, Commerce and Passenger Experience Ecosystem",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {},
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "private": true,
+  "packageManager": "pnpm@12.26.0"
+}

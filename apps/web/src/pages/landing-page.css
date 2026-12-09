@@ -1,0 +1,986 @@
+/* ORVIA — consolidated landing stylesheet. */
+:root { --font-brand: var(--font-ui); }
+.public-layout { --landing-scroll-offset: calc(var(--header-height, 80px) + 1rem); }
+.public-layout [id][tabindex="-1"] { scroll-margin-top: var(--landing-scroll-offset); }
+.landing-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #08080cf5;
+}
+.landing-header .desktop-navigation, .landing-header .desktop-actions { gap: clamp(.8rem, 1.55vw, 1.75rem); }
+.landing-header .navigation-link[aria-current] { color: var(--accent); }
+.landing-header .navigation-link { transition: color .18s ease; }
+.landing-header .header-content { gap: 1rem; }
+
+.space-background {
+  background: radial-gradient(ellipse at 78% 14%, #110b20, #060509 44%, #000 78%), #000;
+}
+.space-stars {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1px 1px at 12% 33%, #a78bfa 90%, transparent),
+    radial-gradient(1px 1px at 25% 59%, #fff 90%, transparent),
+    radial-gradient(1px 1px at 42% 22%, #ad9bbf 90%, transparent),
+    radial-gradient(1px 1px at 52% 77%, #9a81c8 90%, transparent),
+    radial-gradient(1px 1px at 64% 29%, #fff 90%, transparent),
+    radial-gradient(1px 1px at 72% 13%, #c4b5fd 90%, transparent),
+    radial-gradient(1px 1px at 85% 49%, #e7def8 90%, transparent),
+    radial-gradient(1px 1px at 91% 20%, #a78bfa 90%, transparent),
+    radial-gradient(1px 1px at 96% 63%, #fff 90%, transparent),
+    radial-gradient(ellipse at 81% 30%, #39215635, transparent 56%);
+  opacity: .55;
+  animation: star-breathe 26s ease-in-out infinite alternate;
+}
+@keyframes star-breathe { from { opacity: .38; } to { opacity: .7; } }
+.space-background[data-paused="true"] .space-stars { animation-play-state: paused; }
+.scene-slot, .scene-slot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.background-control { position: fixed; right: 1rem; bottom: 1rem; z-index: 2; }
+.background-control .button { border-radius: 50%; background: #08080cf5; }
+
+.landing-page { --section-space: clamp(4rem, 10vw, 10rem); --orvia-frame-height: 85svh; --orvia-frame-padding: 4rem; }
+.landing-hero { overflow: clip; }
+.landing-hero-inner { position: relative; isolation: isolate; display: grid; align-items: center; width: 100%; min-block-size: clamp(35rem, 81svh, 55rem); padding-block: clamp(4.25rem, 10vw, 9rem); }
+.landing-hero-copy { position: relative; max-inline-size: 44rem; }
+.landing-hero .eyebrow { display: flex; gap: .65rem; align-items: center; }
+.landing-hero .eyebrow::before {
+  content: '';
+  inline-size: 1.6rem;
+  block-size: 1px;
+  background: var(--accent);
+}
+
+.landing-hero h1 { margin-block: 1.15rem 1.35rem; font-family: var(--font-ui); font-size: clamp(1.7rem, 3.6vw, 4rem); font-weight: 400; letter-spacing: .045em; line-height: 1.4; text-transform: uppercase; }
+.landing-hero h1 em { display: block; color: var(--accent); font-style: normal; }
+.landing-support { max-inline-size: 28rem; font-family: var(--font-ui); font-size: .9375rem; font-weight: 400; line-height: 1.8; }
+.landing-hero .hero-actions { margin-top: 1.65rem; }
+.simulation-note { margin-top: 1.2rem; color: var(--muted-foreground); font-size: .8125rem; }
+
+.landing-section { border-top: 1px solid var(--border); }
+.landing-section .section-heading h2 { max-inline-size: 19ch; font-family: var(--font-ui); font-size: clamp(1.4rem, 2.6vw, 3rem); font-weight: 400; letter-spacing: .04em; line-height: 1.4; text-transform: uppercase; }
+.landing-section .section-heading > p:last-child:not(.eyebrow) { max-inline-size: 37rem; margin-top: 1rem; }
+.landing-section :is(article, li, dd) p, .experience-list dd { color: var(--secondary-foreground); }
+.landing-section h3 { line-height: 1.25; }
+.editorial-copy { max-inline-size: 38rem; color: var(--secondary-foreground); }
+.landing-pair, .class-grid, .service-grid, .reason-grid, .journey-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.editorial-pair article, .reason-grid article {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.editorial-pair h3, .reason-grid h3 { font-size: 1.13rem; font-weight: 650; margin-bottom: .5rem; }
+.destination-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.destination-card {
+  overflow: hidden;
+  position: relative;
+  min-inline-size: 0;
+  background: var(--secondary);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  transition: border-color .2s ease, background-color .2s ease;
+}
+.destination-card:hover { border-color: #59476d; background: var(--card); }
+
+.destination-copy { padding: clamp(1rem, 2.25vw, 1.5rem); }
+.destination-copy h3 { margin-block: .3rem .5rem; font-family: var(--font-ui); font-size: clamp(1rem, 1.5vw, 1.5rem); font-weight: 400; letter-spacing: .03em; line-height: 1.14; text-transform: uppercase; }
+.destination-copy .eyebrow { color: var(--accent); }
+.concept-visual {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: radial-gradient(ellipse at 55% 63%, #20172e, #0a080f 68%);
+  isolation: isolate;
+}
+.concept-visual span {
+  inline-size: 48%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translateY(16%);
+  background: radial-gradient(circle at 34% 22%, var(--visual-light, #665387), var(--visual-mid, #261c39) 37%, #09070e 76%);
+  border: 1px solid #a78bfa40;
+  box-shadow: 0 0 25px #a78bfa16;
+  transition: transform .35s ease;
+}
+.destination-card:hover .concept-visual span { transform: translateY(12%); }
+.concept-earth { --visual-light: #647095; --visual-mid: #293047; }
+.concept-moon { --visual-light: #82818a; --visual-mid: #42424d; }
+.concept-mars { --visual-light: #a16c6c; --visual-mid: #473138; }
+.concept-europa { --visual-light: #949bbd; --visual-mid: #44485f; }
+.concept-saturn { --visual-light: #9d829b; --visual-mid: #43364c; }
+.concept-saturn::after {
+  content: '';
+  position: absolute;
+  width: 67%;
+  height: 30%;
+  top: 42%;
+  border: 1px solid #a78bfa69;
+  border-radius: 50%;
+  transform: rotate(-18deg);
+}
+
+.class-card h3 { margin-block: .85rem .4rem; font-size: 1.125rem; font-weight: 650; }
+.class-card .concept-visual { border-radius: var(--radius); }
+.experience-layout { align-items: center; }
+.experience-list > div { padding-block: .85rem; border-bottom: 1px solid var(--border); }
+.experience-list dt { font-weight: 650; margin-bottom: .15rem; }
+.experience-list dd { margin-inline-start: 0; }
+.service-grid li { padding: 1.25rem 0; border-top: 1px solid var(--border); }
+.service-grid svg { inline-size: 1.3rem; block-size: 1.3rem; color: var(--accent); margin-bottom: .7rem; }
+.service-grid h3, .journey-grid h3 { font-size: 1.02rem; font-weight: 650; margin-bottom: .35rem; }
+.journey-grid { list-style: decimal; padding-left: 1.35rem; }
+.journey-grid li { padding: .6rem .75rem 1.1rem; border-bottom: 1px solid var(--border); }
+.journey-grid li::marker { color: var(--accent); }
+.journey-grid li span { display: none; }
+.reviews-grid > div, .testimonial-panel {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.reviews-grid .empty-state { border: none; background: transparent; }
+.testimonial-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-weight: 650;
+}
+.testimonial-panel h2 svg { inline-size: 1rem; block-size: 1rem; color: var(--accent); }
+.testimonial-grid { display: grid; gap: 1rem; margin-top: 1rem; }
+.testimonial-grid figcaption { margin-top: .5rem; color: var(--secondary-foreground); }
+.faq-section .accordion { max-inline-size: 52rem; }
+.faq-section .accordion summary { padding-block: .85rem; }
+.closing-section .section-heading :is(h2, p) { margin-inline: auto; }
+.closing-section .section-heading h2 { text-transform: uppercase; }
+
+@media (min-width: 36rem) { .service-grid, .reason-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 48rem) { .landing-pair, .journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .class-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 64rem) {
+  .service-grid, .reason-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .journey-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; padding-left: 0; }
+  .journey-grid li { padding-inline: 0; border-bottom: none; border-top: 1px solid var(--border); }
+  .journey-grid li span { display: block; color: var(--accent); margin-block: .5rem; font: .75rem ui-monospace, monospace; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space-stars { animation: none; }
+  .background-control { display: none; }
+  .landing-header .navigation-link, .destination-card, .concept-visual span { transition: none; }
+}
+.landing-header .navigation-link {
+  font-size: 0.85rem;
+  font-weight: 450;
+}
+
+.landing-page .button-primary {
+  background: linear-gradient(
+    110deg,
+    #5b21b6,
+    #6d28d9
+  );
+  color: #ffffff;
+  font-weight: 500;
+  border: 1px solid #8b5cf6;
+  border-radius: 8px;
+  padding: 14px 24px;
+}
+
+.landing-page .button-secondary {
+  background: #08080c99;
+  font-weight: 500;
+  padding: 14px 24px;
+}
+/* =========================================
+   ORVIA — VIOLET UNIVERSE BACKGROUND
+   ========================================= */
+
+.public-layout:has(.landing-page) .space-background {
+  background-color: #000000;
+
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.94) 0%,
+      rgba(0, 0, 0, 0.70) 35%,
+      rgba(0, 0, 0, 0.12) 100%
+    ),
+    url('/media/backgrounds/orvia-violet-universe-hd.webp');
+
+  background-size: cover;
+  background-position: center right;
+  background-repeat: no-repeat;
+}
+
+/* Remove the temporary CSS planet */
+
+.landing-page .hero-world {
+  display: none;
+}
+
+/* Continuous visual experience */
+
+.landing-page .landing-section {
+  background: rgba(0, 0, 0, 0.68);
+  border-top-color: rgba(167, 139, 250, 0.12);
+}
+
+.landing-page .quiet-section {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.public-layout:has(.landing-page) .landing-footer {
+  background: rgba(0, 0, 0, 0.88);
+}
+
+.landing-page .closing-section {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.72),
+    rgba(30, 10, 55, 0.65)
+  );
+}
+
+/* Tablet optimization */
+
+@media (max-width: 1023px) {
+  .public-layout:has(.landing-page) .space-background {
+    background-position: 65% center;
+  }
+}
+
+/* Mobile optimization */
+
+@media (max-width: 767px) {
+  .public-layout:has(.landing-page) .space-background {
+    background-position: 70% center;
+
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.20),
+        rgba(0, 0, 0, 0.85) 70%
+      ),
+      url('/media/backgrounds/orvia-violet-universe-hd.webp');
+  }
+
+  .landing-hero-inner {
+    align-items: end;
+  }
+}
+.public-layout .wordmark {
+    font-family: 'Project Space', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+}
+
+.public-layout .wordmark span {
+    display: none;
+}
+
+/* Tablet */
+@media (max-width: 1023px) {
+    .public-layout .wordmark {
+        font-size: 1.2rem;
+    }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+    .public-layout .wordmark {
+        font-size: 1.05rem;
+    }
+}
+.scene-slot {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.scene-slot canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.scene-slot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.94) 0%,
+        rgba(0, 0, 0, 0.75) 25%,
+        rgba(0, 0, 0, 0.35) 45%,
+        transparent 75%
+    );
+}
+
+@media (max-width: 767px) {
+    .scene-slot::after {
+        background: linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.85),
+            rgba(0, 0, 0, 0.25)
+        );
+    }
+}
+.destination-image-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #08070e;
+}
+
+.destination-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    object-position: center;
+
+    transition: transform 700ms
+                cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Premium cinematic hover effect */
+
+@media (hover: hover) and (pointer: fine) {
+
+    .destination-card:hover .destination-image {
+        transform: scale(1.045);
+    }
+
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .destination-image {
+        transition: none;
+    }
+
+    .destination-card:hover .destination-image {
+        transform: none;
+    }
+
+}
+/* ==========================================
+   ORVIA — PREMIUM DESTINATION CAROUSEL
+========================================== */
+
+.destination-carousel {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Horizontal scrolling track */
+
+.destination-carousel .destination-carousel-track {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 1.25rem;
+
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+
+    scrollbar-width: none;
+    list-style: none;
+}
+
+.destination-carousel-track::-webkit-scrollbar {
+    display: none;
+}
+
+/* Three uniform desktop cards */
+
+.destination-carousel-track > .destination-card {
+    flex: 0 0 calc((100% - 2.5rem) / 3);
+    min-width: 0;
+    max-width: none;
+
+    display: flex;
+    flex-direction: column;
+
+    scroll-snap-align: start;
+    overflow: hidden;
+}
+
+/* Uniform destination image proportions */
+
+.destination-carousel .destination-image-wrapper {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.destination-carousel .destination-image {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+}
+
+.destination-carousel .destination-copy {
+    flex: 1;
+}
+
+/* Premium glass navigation arrows */
+
+.destination-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+
+    display: grid;
+    place-items: center;
+
+    width: 48px;
+    height: 48px;
+    padding: 0;
+
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+
+    background: rgba(8, 7, 14, 0.85);
+    color: #ffffff;
+
+    backdrop-filter: blur(14px);
+
+    cursor: pointer;
+
+    opacity: 0;
+    pointer-events: none;
+
+    transition:
+        opacity 250ms ease,
+        background 250ms ease,
+        border-color 250ms ease;
+}
+
+.destination-arrow-left {
+    left: 12px;
+}
+
+.destination-arrow-right {
+    right: 12px;
+}
+
+.destination-arrow svg {
+    width: 24px;
+    height: 24px;
+}
+
+/* Show arrows only during interaction */
+
+.destination-carousel:hover
+.destination-arrow:not(:disabled),
+
+.destination-carousel:focus-within
+.destination-arrow:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.destination-arrow:hover:not(:disabled) {
+    background: rgba(109, 40, 217, 0.9);
+    border-color: #a78bfa;
+}
+
+.destination-arrow:disabled {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.destination-arrow:focus-visible {
+    outline: 2px solid #a78bfa;
+    outline-offset: 3px;
+}
+
+.destination-carousel-track:focus-visible {
+    outline: 2px solid #a78bfa;
+    outline-offset: 3px;
+}
+
+/* Tablet — two cards */
+
+@media (max-width: 1023px) {
+
+    .destination-carousel-track > .destination-card {
+        flex-basis: calc((100% - 1.25rem) / 2);
+    }
+
+}
+
+/* Mobile — swipeable cards */
+
+@media (max-width: 767px) {
+
+    .destination-carousel .destination-carousel-track {
+        gap: 1rem;
+    }
+
+    .destination-carousel-track > .destination-card {
+        flex-basis: 85%;
+    }
+
+    .destination-arrow {
+        width: 44px;
+        height: 44px;
+    }
+
+    .destination-arrow-left {
+        left: 6px;
+    }
+
+    .destination-arrow-right {
+        right: 6px;
+    }
+
+}
+
+/* Touchscreen navigation */
+
+@media (hover: none), (pointer: coarse) {
+
+    .destination-carousel
+    .destination-arrow:not(:disabled) {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+}
+
+/* Reduced-motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .destination-carousel-track {
+        scroll-behavior: auto;
+    }
+
+    .destination-arrow {
+        transition: none;
+    }
+
+}
+
+/* Cinematic frames */
+.landing-page .landing-hero { min-block-size: calc(100svh - var(--header-height, 80px)); display: flex; align-items: center; box-sizing: border-box; }
+.landing-page .landing-section { min-block-size: var(--orvia-frame-height); display: flex; flex-direction: column; justify-content: center; padding-block: var(--orvia-frame-padding); box-sizing: border-box; }
+.landing-page .landing-section .section-heading { margin-block-end: 2.5rem; }
+.landing-page .landing-section .container-shell { width: 100%; }
+.landing-page .landing-section .container-shell > div { min-width: 0; }
+.landing-page :is(.class-grid, .service-grid, .reason-grid, .journey-grid) { align-items: stretch; }
+@media (max-width: 1023px) { .landing-page { --orvia-frame-padding: 3rem; } }
+@media (max-width: 767px) { .landing-page { --orvia-frame-height: 75svh; } .landing-page .landing-section .section-heading { margin-block-end: 1.75rem; } .landing-hero h1 { font-size: clamp(1.6rem, 6vw, 2.5rem); } .landing-section .section-heading h2 { font-size: clamp(1.25rem, 5vw, 2rem); } .landing-support { font-size: .875rem; } }
+@media (min-width: 1920px) { .landing-page { --orvia-frame-padding: 5rem; } }
+.public-layout .desktop-navigation .navigation-link {
+    position: relative;
+
+    transition:
+        color 250ms ease,
+        text-shadow 250ms ease;
+}
+
+/* Active navigation text */
+
+.public-layout .navigation-link.navigation-active {
+    color: #b69aff;
+
+    text-shadow:
+        0 0 12px rgba(167, 139, 250, 0.25);
+}
+
+/* Animated violet underline */
+
+.public-layout .desktop-navigation
+.navigation-link::after {
+    content: '';
+
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -6px;
+
+    height: 2px;
+
+    border-radius: 2px;
+
+    background: #a78bfa;
+
+    transform: scaleX(0);
+
+    transform-origin: center;
+
+    opacity: 0;
+
+    transition:
+        transform 250ms ease,
+        opacity 250ms ease;
+}
+
+/* Show underline for current section */
+
+.public-layout .desktop-navigation
+.navigation-link.navigation-active::after {
+    transform: scaleX(1);
+    opacity: 1;
+
+    box-shadow:
+        0 0 8px rgba(167, 139, 250, 0.55);
+}
+
+/* Mobile active navigation */
+
+.public-layout .mobile-links
+.navigation-link.navigation-active {
+    color: #b69aff;
+}
+
+/* Reduced-motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .public-layout .navigation-link,
+    .public-layout .navigation-link::after {
+        transition: none;
+    }
+
+}
+
+/* Experience and cabin imagery */
+.experience-image-wrapper, .cabin-image-wrapper { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: transparent; border: 1px solid rgba(255,255,255,.06); }
+.experience-image, .cabin-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: .85; filter: brightness(.78) contrast(.95) saturate(.85); transition: transform 700ms ease; }
+.cabin-image-1 { transform: scale(1.35); }
+@media (hover: hover) and (pointer: fine) { .experience-image-wrapper:hover .experience-image, .cabin-image-wrapper:hover .cabin-image { transform: scale(1.04); } .cabin-image-wrapper:hover .cabin-image-1 { transform: scale(1.39); } }
+@media (prefers-reduced-motion: reduce) { .experience-image, .cabin-image { transition: none; } .experience-image-wrapper:hover .experience-image, .cabin-image-wrapper:hover .cabin-image { transform: none; } .cabin-image-wrapper:hover .cabin-image-1 { transform: scale(1.35); } }
+/* Primary headings */
+
+.landing-page h1,
+.landing-page h2 {
+    color: #dadae2;
+}
+
+/* Card and subsection headings */
+
+.landing-page h3,
+.landing-page h4,
+.landing-page .experience-list dt {
+    color: #ccccd6;
+}
+
+/* Supporting descriptions */
+
+.landing-page p,
+.landing-page .landing-section :is(article, li, dd) p,
+.landing-page .experience-list dd,
+.landing-page .landing-support {
+    color: #a5a5b2;
+}
+
+/* Navigation text */
+
+.public-layout .navigation-link {
+    color: #b5b5c2;
+}
+
+/* Active navigation and violet accents */
+
+.public-layout .navigation-link.navigation-active,
+.landing-page .eyebrow,
+.landing-page .landing-hero h1 em {
+    color: #a78bfa;
+}
+
+/* Account and action buttons */
+
+.public-layout .hero-actions a,
+.public-layout .desktop-actions a {
+    color: #dedee6;
+}
+
+/* ==========================================
+   ORVIA — PREMIUM SPACING REFINEMENT
+========================================== */
+
+/* Space Experiences section */
+
+.landing-page .experience-layout {
+    gap: 80px;
+    align-items: center;
+}
+
+.landing-page .experience-layout > * {
+    min-width: 0;
+}
+
+/* Premium Travel Classes */
+
+.landing-page .class-grid {
+    gap: 40px;
+}
+
+/* Image to title spacing */
+
+.landing-page .class-card .cabin-image-wrapper {
+    margin-bottom: 32px;
+}
+
+/* Title to description spacing */
+
+.landing-page .class-card h3 {
+    margin-top: 0;
+    margin-bottom: 16px;
+}
+
+.landing-page .class-card p {
+    margin-top: 0;
+}
+
+/* Tablet responsiveness */
+
+@media (max-width: 1024px) {
+    .landing-page .experience-layout {
+        gap: 40px;
+    }
+
+    .landing-page .class-grid {
+        gap: 28px;
+    }
+
+    .landing-page .class-card .cabin-image-wrapper {
+        margin-bottom: 24px;
+    }
+}
+
+/* Mobile responsiveness */
+
+@media (max-width: 640px) {
+    .landing-page .experience-layout {
+        gap: 32px;
+    }
+
+    .landing-page .class-grid {
+        gap: 40px;
+    }
+
+    .landing-page .class-card .cabin-image-wrapper {
+        margin-bottom: 20px;
+    }
+
+    .landing-page .class-card h3 {
+        margin-bottom: 12px;
+    }
+}
+
+/* ABOUT — one outer content block, one inner editorial grid */
+.landing-page .about-section .container-shell > div { display: block; width: 100%; min-width: 0; }
+.landing-page .about-section .section-heading { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.landing-page .about-orvia-block { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 48px clamp(32px,5vw,100px); align-items: center; width: 100%; min-width: 0; }
+.about-orvia-left, .about-orvia-right { min-width: 0; }
+.about-orvia-left { display: flex; flex-direction: column; gap: 24px; background: none; }
+.landing-page .about-orvia-kicker, .landing-page .about-orvia-identity { margin: 0; font-size: .75rem; font-weight: 600; letter-spacing: .2em; color: #a78bfa; }
+.about-orvia-kicker::before, .about-orvia-kicker::after, .about-orvia-left::before, .about-orvia-left::after, .about-orvia-title::before, .about-orvia-title::after { content: none; }
+.landing-page .about-orvia-title { margin: 0; max-width: none; font-size: clamp(1.65rem,3.1vw,4.5rem); font-weight: 300; line-height: 1.2; letter-spacing: .025em; color: #dadae2; background: none; text-shadow: none; overflow-wrap: normal; word-break: normal; }
+.about-orvia-title span { color: #b49bf1; }
+.landing-page .about-orvia-tagline { margin: 0; font-size: .7rem; letter-spacing: .2em; line-height: 1.7; color: #92929f; }
+.about-orvia-right { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding-left: clamp(24px,3vw,48px); border-left: 1px solid rgba(167,139,250,.18); }
+.landing-page .about-orvia-description { margin: 0; max-width: 65ch; font-size: clamp(.95rem,1.1vw,1.15rem); line-height: 1.85; font-weight: 400; color: #a5a5b2; overflow-wrap: break-word; }
+.about-orvia-right a { margin-top: 8px; }
+.about-orvia-highlights { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 24px; padding-top: 32px; border-top: 1px solid rgba(167,139,250,.18); }
+.about-highlight-card { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 24px; background: transparent; }
+.about-highlight-card:first-child { padding-left: 0; }
+.about-highlight-card:not(:first-child) { border-left: 1px solid rgba(167,139,250,.15); }
+.about-highlight-value { font-size: clamp(2.4rem,4vw,4rem); font-weight: 300; line-height: 1.2; color: #b49bf1; }
+.landing-page .about-highlight-card h3 { margin: 0; font-size: .85rem; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #ccccd6; overflow-wrap: normal; }
+.landing-page .about-highlight-card p { margin: 0; font-size: .85rem; line-height: 1.6; color: #92929f; overflow-wrap: normal; }
+@media (max-width: 1023px) { .landing-page .about-orvia-block { gap: 32px; grid-template-columns: minmax(0,1fr); } .about-orvia-right { padding-left: 0; border-left: none; } .about-orvia-highlights { grid-template-columns: repeat(2,minmax(0,1fr)); } .about-highlight-card { padding: 0; } .about-highlight-card:not(:first-child) { border-left: none; } }
+@media (max-width: 360px) { .landing-page .about-orvia-title { font-size: 1.5rem; letter-spacing: 0; } .landing-page .about-highlight-card h3 { font-size: .75rem; letter-spacing: .03em; } }
+/* Compact five-column footer */
+.public-layout .landing-footer { min-block-size: auto; padding-block: 48px 24px; }
+.public-layout .footer-grid { display: grid; grid-template-columns: minmax(0,1.7fr) repeat(4,minmax(0,1fr)); gap: 32px; align-items: start; }
+.public-layout .footer-grid > * { min-width: 0; }
+.public-layout .footer-grid > div:first-child { grid-column: auto; }
+.public-layout .footer-grid > div:first-child p { font-size: .8125rem; line-height: 1.8; color: #a5a5b2; max-width: 300px; margin-top: 16px; }
+.public-layout .footer-grid nav { display: flex; flex-direction: column; gap: 12px; }
+.public-layout .footer-grid nav h2 { font-size: .875rem; font-weight: 600; line-height: 1.5; color: #ccccd6; margin: 0 0 8px; }
+.public-layout .footer-grid nav .navigation-link { font-size: .8125rem; font-weight: 400; line-height: 1.6; color: #a5a5b2; padding: 0; min-height: 24px; white-space: normal; }
+.public-layout .footer-grid nav .navigation-link:hover { color: #a78bfa; }
+.public-layout .footer-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 32px; padding-top: 20px; gap: 16px; border-top: 1px solid var(--border); }
+.public-layout .footer-bottom small, .public-layout .footer-bottom .navigation-link { font-size: .75rem; line-height: 1.7; color: #9999a5; }
+@media (max-width: 1100px) { .public-layout .footer-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px; } .public-layout .footer-grid > div:first-child { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .public-layout .footer-grid { grid-template-columns: minmax(0,1fr); gap: 28px; } .public-layout .footer-bottom { flex-direction: column; align-items: flex-start; } }
+/* Remove decorative line before hero subtitle */
+
+.landing-hero .eyebrow::before {
+    content: none;
+    display: none;
+}
+
+/* ==========================================
+   ORVIA — SMOOTH SCROLL NAVIGATION
+========================================== */
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* Prevent the sticky header from hiding section titles */
+
+.public-layout [id][tabindex="-1"] {
+    scroll-margin-top: calc(
+        var(--header-height, 80px) + 1.5rem
+    );
+}
+
+/* Accessibility — respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+/* ==========================================
+   ORVIA — FINAL CTA ALIGNMENT
+========================================== */
+
+.landing-page .closing-section {
+    text-align: center;
+}
+
+.landing-page .closing-section .container-shell > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 32px;
+}
+
+.landing-page .closing-section .section-heading {
+    width: 100%;
+    text-align: center;
+    margin: 0;
+    justify-items: center;
+}
+
+.landing-page .closing-section .section-heading h2 {
+    font-size: var(--orvia-h2, 2rem);
+    max-width: 24ch;
+    margin-inline: auto;
+    text-align: center;
+    line-height: 1.4;
+}
+
+.landing-page .closing-section .section-heading p {
+    max-width: 60ch;
+    margin: 20px auto 0;
+    font-size: var(--orvia-body, 1rem);
+    line-height: 1.8;
+    text-align: center;
+}
+
+.landing-page .closing-section .button {
+    align-self: center;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* Mobile optimization */
+
+@media (max-width: 767px) {
+    .landing-page .closing-section .container-shell > div {
+        gap: 24px;
+    }
+
+    .landing-page .closing-section .section-heading p {
+        margin-top: 16px;
+    }
+}
+
+/* ==========================================
+   ORVIA — FINAL DESCRIPTION COLOUR
+========================================== */
+
+.landing-page {
+    --orvia-content-color: #a5a5b2;
+}
+
+.landing-page .editorial-pair article p,
+.landing-page .reason-grid article p,
+.landing-page .experience-list dd,
+.landing-page .class-card p,
+.landing-page .service-grid li p,
+.landing-page .journey-grid li p,
+.landing-page .destination-copy p:not(.eyebrow),
+.landing-page .about-orvia-description,
+.landing-page #vision article p,
+.landing-page #why-orvia article p {
+    color: var(--orvia-content-color);
+}
+
+/* ==========================================
+   ORVIA — VERIFIED DESCRIPTION TYPOGRAPHY
+========================================== */
+
+.public-layout .landing-page {
+    --orvia-description-size: 14px;
+    --orvia-content-color: #a5a5b2;
+}
+
+/* Mobile description size */
+
+@media (max-width: 767px) {
+    .public-layout .landing-page {
+        --orvia-description-size: 13px;
+    }
+}
+
+/* Consistent supporting descriptions */
+
+.public-layout .landing-page #about .about-orvia-description,
+.public-layout .landing-page #vision article p,
+.public-layout .landing-page #why-orvia article p,
+.public-layout .landing-page #destinations .destination-copy p:not(.eyebrow),
+.public-layout .landing-page #experiences .experience-list dd,
+.public-layout .landing-page #travel-classes .class-card p,
+.public-layout .landing-page #services .service-grid li p,
+.public-layout .landing-page #passenger-journey .journey-grid li p {
+    font-size: var(--orvia-description-size) !important;
+    font-weight: 400;
+    line-height: 1.8;
+    color: var(--orvia-content-color);
+}
