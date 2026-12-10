@@ -89,7 +89,7 @@ async function send<T>(
   }
 
   const response = await fetch(
-    `${API}/api/auth${path}`,
+    `${API}${path.startsWith('/api/') ? path : `/api/auth${path}`}`,
     {
       method,
       headers,

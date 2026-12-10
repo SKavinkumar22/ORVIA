@@ -27,6 +27,10 @@ function App() {
       <BrowserRouter>
         <Suspense fallback={<LoadingState />}>
           <Routes>
+                        <Route
+              path="dashboard"
+              element={<PassengerDashboard />}
+            />
             <Route element={<PublicLayout />}>
               <Route index element={<LandingPage />} />
 
@@ -64,10 +68,7 @@ function App() {
                 element={<AccountPreview key="reset" mode="reset" />}
               />
 
-              <Route
-                path="dashboard"
-                element={<PassengerDashboard />}
-              />
+
 
               <Route path="privacy" element={<InformationPage topic="privacy" />} />
               <Route path="terms" element={<InformationPage topic="terms" />} />

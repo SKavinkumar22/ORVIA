@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "AuthEvent" ADD VALUE 'PROFILE_UPDATED';

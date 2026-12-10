@@ -38,6 +38,7 @@ enum UserStatus {
 // ==============================
 
 enum AuthEvent {
+  PROFILE_UPDATED
   REGISTER
   LOGIN_SUCCESS
   LOGIN_FAILED
