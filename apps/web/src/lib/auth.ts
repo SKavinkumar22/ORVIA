@@ -1,0 +1,297 @@
+const API = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV
+    ? 'http://localhost:5001'
+    : window.location.origin)
+).replace(/\/+$/, '')
+
+export interface Passenger {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string | null
+  role: string
+  status: string
+  emailVerifiedAt: string
+}
+
+export interface DeviceSession {
+  id: string
+  ipAddress: string | null
+  userAgent: string | null
+  createdAt: string
+  lastUsedAt: string | null
+  expiresAt: string
+  current: boolean
+}
+
+interface AuthResponse {
+  success: boolean
+  accessToken: string
+  authenticated: boolean
+  expiresIn: number
+}
+
+export class ApiError extends Error {
+  public readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+let accessToken: string | null = null
+let refreshPromise: Promise<boolean> | null = null
+let generation = 0
+
+const channel = typeof BroadcastChannel !== 'undefined'
+  ? new BroadcastChannel('orvia-auth-events')
+  : null
+
+channel?.addEventListener('message', (event) => {
+  if (event.data === 'logout') {
+    accessToken = null
+    generation++
+    window.dispatchEvent(new Event('orvia:logout'))
+  }
+})
+
+async function authLock<T>(
+  operation: () => Promise<T>,
+): Promise<T> {
+  if (navigator.locks) {
+    return navigator.locks.request(
+      'orvia-auth-session',
+      operation,
+    )
+  }
+
+  return operation()
+}
+
+async function send<T>(
+  path: string,
+  method = 'GET',
+  body?: object,
+  token?: string | null,
+): Promise<T> {
+  const headers = new Headers()
+
+  if (body !== undefined) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  const response = await fetch(
+    `${API}/api/auth${path}`,
+    {
+      method,
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
+      body: body === undefined
+        ? undefined
+        : JSON.stringify(body),
+      signal: AbortSignal.timeout(15000),
+    },
+  )
+
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    const message = Array.isArray(data.message)
+      ? data.message.join(' ')
+      : typeof data.message === 'string'
+        ? data.message
+        : 'Request could not be completed.'
+
+    throw new ApiError(message, response.status)
+  }
+
+  return data as T
+}
+
+export function publicRequest<T>(
+  path: string,
+  body: object,
+) {
+  return send<T>(path, 'POST', body)
+}
+
+export async function login(
+  email: string,
+  password: string,
+) {
+  return authLock(async () => {
+    const response = await send<AuthResponse>(
+      '/login',
+      'POST',
+      { email, password },
+    )
+
+    if (!response.accessToken) {
+      throw new Error('Authentication failed.')
+    }
+
+    generation++
+    accessToken = response.accessToken
+  })
+}
+
+export function restoreSession(): Promise<boolean> {
+  if (accessToken) {
+    return Promise.resolve(true)
+  }
+
+  return refreshSession()
+}
+
+function refreshSession(): Promise<boolean> {
+  if (refreshPromise) return refreshPromise
+
+  const currentGeneration = generation
+
+  refreshPromise = authLock(async () => {
+    if (currentGeneration !== generation) {
+      return false
+    }
+
+    try {
+      const response = await send<AuthResponse>(
+        '/refresh',
+        'POST',
+      )
+
+      if (currentGeneration !== generation) {
+        return false
+      }
+
+      accessToken = response.accessToken || null
+
+      return Boolean(accessToken)
+    } catch (error) {
+      accessToken = null
+
+      if (
+        error instanceof ApiError &&
+        error.status === 401
+      ) {
+        return false
+      }
+
+      throw error
+    }
+  }).finally(() => {
+    refreshPromise = null
+  })
+
+  return refreshPromise
+}
+
+export async function protectedRequest<T>(
+  path: string,
+  method = 'GET',
+  body?: object,
+): Promise<T> {
+  if (!accessToken && !await restoreSession()) {
+    throw new ApiError(
+      'Please sign in to continue.',
+      401,
+    )
+  }
+
+  const previousToken = accessToken
+  const currentGeneration = generation
+
+  try {
+    return await send<T>(
+      path,
+      method,
+      body,
+      previousToken,
+    )
+  } catch (error) {
+    if (
+      !(error instanceof ApiError) ||
+      error.status !== 401 ||
+      currentGeneration !== generation
+    ) {
+      throw error
+    }
+
+    if (
+      accessToken === previousToken &&
+      !await refreshSession()
+    ) {
+      throw error
+    }
+
+    return send<T>(
+      path,
+      method,
+      body,
+      accessToken,
+    )
+  }
+}
+
+function clearSession() {
+  accessToken = null
+  generation++
+  channel?.postMessage('logout')
+  window.dispatchEvent(new Event('orvia:logout'))
+}
+
+export async function logout() {
+  await authLock(async () => {
+    await send('/logout', 'POST')
+    clearSession()
+  })
+}
+
+export async function logoutAll() {
+  await protectedRequest(
+    '/logout-all',
+    'POST',
+  )
+
+  clearSession()
+}
+
+export async function revokeSession(
+  id: string,
+  current: boolean,
+) {
+  await protectedRequest(
+    `/sessions/${encodeURIComponent(id)}`,
+    'DELETE',
+  )
+
+  if (current) clearSession()
+}
+
+export function getProfile() {
+  return protectedRequest<{
+    success: boolean
+    user: Passenger
+  }>('/me')
+}
+
+export function getSessions() {
+  return protectedRequest<{
+    success: boolean
+    sessions: DeviceSession[]
+  }>('/sessions')
+}
+
+export function errorMessage(error: unknown) {
+  return error instanceof Error
+    ? error.message
+    : 'Something went wrong. Please try again.'
+}

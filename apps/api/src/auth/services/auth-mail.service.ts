@@ -1,0 +1,97 @@
+import { Injectable } from '@nestjs/common';
+import nodemailer from 'nodemailer';
+
+@Injectable()
+export class AuthMailService {
+  async send(
+    email: string,
+    purpose: 'verify' | 'reset',
+    token: string,
+  ): Promise<void> {
+    const development =
+      process.env.NODE_ENV === 'development';
+
+    const host = process.env.SMTP_HOST ??
+      (development ? '127.0.0.1' : '');
+
+    const port = Number(process.env.SMTP_PORT ??
+      (development ? '1025' : '587'));
+
+    const from = process.env.SMTP_FROM ??
+      (development ? 'ORVIA <no-reply@orvia.test>' : '');
+
+    const frontendUrl = process.env.FRONTEND_URL ??
+      (development ? 'http://localhost:5173' : '');
+
+    if (
+      !host || !from || !frontendUrl ||
+      !Number.isInteger(port) ||
+      port < 1 || port > 65535
+    ) {
+      throw new Error('Email delivery is not configured.');
+    }
+
+    const url = new URL(
+      purpose === 'verify'
+        ? '/verify-email'
+        : '/reset-password',
+      frontendUrl,
+    );
+
+    if (!development && url.protocol !== 'https:') {
+      throw new Error('HTTPS frontend URL required.');
+    }
+
+    url.hash = new URLSearchParams({ token }).toString();
+
+    const username = process.env.SMTP_USER;
+    const password = process.env.SMTP_PASSWORD;
+
+    if (Boolean(username) !== Boolean(password)) {
+      throw new Error('Incomplete SMTP credentials.');
+    }
+
+    const transport = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      requireTLS: !development && port !== 465,
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
+      ...(username && password
+        ? { auth: { user: username, pass: password } }
+        : {}),
+    });
+
+    try {
+      const verification = purpose === 'verify';
+
+      await transport.sendMail({
+        from,
+        to: email,
+        subject: verification
+          ? 'ORVIA | Verify your passenger account'
+          : 'ORVIA | Reset your password',
+        text: [
+          'ORVIA — Journey Beyond Earth',
+          '',
+          verification
+            ? 'Verify your passenger account using the link below.'
+            : 'A password reset was requested for your account.',
+          '',
+          url.toString(),
+          '',
+          verification
+            ? 'This link expires in 24 hours.'
+            : 'This link expires in 15 minutes.',
+          '',
+          'If you did not request this, ignore this email.',
+          'ORVIA is a fictional travel simulation platform.',
+        ].join('\n'),
+      });
+    } finally {
+      transport.close();
+    }
+  }
+}

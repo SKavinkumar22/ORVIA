@@ -1,3 +1,6 @@
+import { Optional } from '@nestjs/common';
+import { AccountSecurityService } from './services/account-security.service.js';
+
 import {
   Body,
   Controller,
@@ -66,6 +69,8 @@ export class AuthController {
     private readonly refreshTokenService: RefreshTokenService,
     private readonly sessionRevocationService: SessionRevocationService,
     private readonly sessionManagementService: SessionManagementService,
+    @Optional()
+    private readonly accountSecurityService?: AccountSecurityService,
   ) {}
 
   private getContext(request: Request) {
@@ -89,7 +94,15 @@ export class AuthController {
     },
   })
   async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+    const result = await this.authService.register(dto);
+
+    if (this.accountSecurityService) {
+      await this.accountSecurityService.requestVerification(
+        dto.email,
+      );
+    }
+
+    return result;
   }
 
   // LOGIN

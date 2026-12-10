@@ -1,0 +1,312 @@
+.orvia-auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 6rem);
+  min-height: 75svh;
+  padding-block: clamp(2rem, 6vw, 6rem);
+}
+
+.orvia-auth-visual {
+  display: none;
+  min-width: 0;
+}
+
+.orvia-auth-visual h2 {
+  max-width: 32rem;
+  font-size: clamp(1.8rem, 3vw, 3.5rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  color: #dadae2;
+  margin-block: 1rem;
+}
+
+.orvia-auth-visual p,
+.orvia-auth-description,
+.orvia-dashboard p {
+  color: #a5a5b2;
+}
+
+.orvia-auth-orbit {
+  position: relative;
+  width: min(100%, 23rem);
+  aspect-ratio: 1.5;
+  margin-block: 2rem;
+}
+
+.orvia-auth-planet {
+  position: absolute;
+  inset: 5% 20%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      #46336f,
+      #171025 45%,
+      #07060b 75%
+    );
+  border: 1px solid #6d52a6;
+  box-shadow: 0 0 70px #8b5cf625;
+}
+
+.orvia-auth-ring {
+  position: absolute;
+  inset: 29% 0;
+  border: 1px solid #a78bfa80;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+
+.orvia-auth-ring.outer {
+  inset: 18% -4%;
+  border-color: #5a4679;
+}
+
+.orvia-auth-security,
+.orvia-auth-footer,
+.orvia-auth-back {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: #a78bfa;
+  font-size: .8rem;
+}
+
+.orvia-auth-security {
+  margin-top: 1.5rem;
+}
+
+.orvia-auth-security svg,
+.orvia-auth-footer svg,
+.orvia-auth-back svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.orvia-auth-panel {
+  width: 100%;
+  max-width: 34rem;
+  justify-self: center;
+  min-width: 0;
+  border: 1px solid #393046;
+  border-radius: 1rem;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+  background: #121218f5;
+  box-shadow: 0 24px 80px #0006;
+}
+
+.orvia-auth-back {
+  margin-bottom: 2rem;
+  min-height: 44px;
+}
+
+.orvia-auth-panel h1 {
+  color: #dadae2;
+  margin-block: .6rem;
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  font-weight: 550;
+}
+
+.orvia-auth-description {
+  margin-bottom: 1.5rem;
+  font-size: .9rem;
+}
+
+.orvia-auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.orvia-auth-name-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.orvia-password-field {
+  position: relative;
+  display: flex;
+}
+
+.orvia-password-field input {
+  padding-right: 3.25rem;
+}
+
+.orvia-password-field button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: #b8b8c5;
+}
+
+.orvia-password-field button svg {
+  width: 1.1rem;
+}
+
+.orvia-auth-link,
+.orvia-auth-links a,
+.orvia-auth-consent a {
+  color: #c4b5fd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.orvia-auth-link {
+  justify-self: end;
+  font-size: .85rem;
+}
+
+.orvia-auth-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  font-size: .8rem;
+  color: #b8b8c5;
+}
+
+.orvia-auth-consent input {
+  accent-color: #a78bfa;
+  margin-top: .3rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}
+
+.orvia-auth-submit {
+  width: 100%;
+  min-height: 48px;
+}
+
+.orvia-auth-error,
+.orvia-auth-success {
+  padding: .8rem;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+
+.orvia-auth-error {
+  color: #fda4af;
+  background: #30151f;
+}
+
+.orvia-auth-success {
+  color: #86efac;
+  background: #11251c;
+}
+
+.orvia-auth-links {
+  display: grid;
+  gap: .65rem;
+  margin-top: 1.5rem;
+  font-size: .8rem;
+  color: #a5a5b2;
+}
+
+.orvia-auth-footer {
+  border-top: 1px solid #302a39;
+  padding-top: 1.25rem;
+  margin-top: 1.5rem;
+  color: #a5a5b2;
+}
+
+.orvia-dashboard {
+  min-height: 75svh;
+  display: grid;
+  gap: 1.5rem;
+  padding-block: clamp(2rem, 5vw, 5rem);
+}
+
+.orvia-dashboard-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.orvia-dashboard h1 {
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-weight: 550;
+  letter-spacing: -.04em;
+}
+
+.orvia-dashboard h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.orvia-dashboard-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+
+.orvia-dashboard-card {
+  display: grid;
+  gap: .8rem;
+  min-width: 0;
+  background: #121218;
+  border: 1px solid #35303f;
+  border-radius: .85rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.orvia-dashboard-card > svg {
+  color: #a78bfa;
+}
+
+.orvia-session-list {
+  display: grid;
+  gap: .8rem;
+}
+
+.orvia-session {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  min-width: 0;
+  border: 1px solid #35303f;
+  border-radius: .65rem;
+  padding: 1rem;
+}
+
+.orvia-session > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.orvia-session p {
+  font-size: .8rem;
+}
+
+.orvia-dashboard-disclaimer {
+  font-size: .8rem;
+}
+
+@media (min-width: 40rem) {
+  .orvia-auth-name-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .orvia-auth-shell {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .orvia-auth-visual {
+    display: block;
+  }
+}
