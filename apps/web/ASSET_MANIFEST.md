@@ -21,3 +21,15 @@ The owner approved the Violet Universe art direction. Individual files remain pe
 | Spacecraft and equipment models | Owner-supplied or licensed meshes | Pending | Scale and triangle budget per model | Pending | Compressed GLB | Future fleet or training | Pending |
 
 For approved fonts, add local font-face definitions and prepend the licensed family to the relevant stack in src/index.css. The display stack is --font-brand and the functional stack is --font-ui. Use font-display: swap and keep the fallback families.
+
+## v0.3.1 artwork audit
+
+All three files decode successfully and are referenced at the public paths below. The files have no embedded EXIF, IPTC, or XMP attribution metadata.
+
+| Public path | Placement | Format | Dimensions | Bytes | Provenance and attribution |
+| --- | --- | --- | --- | ---: | --- |
+| `/images/auth/space-travel-auth-hero.png` | Authentication background | PNG | 1672 × 941 | 1,921,982 | Creator, source, rights, and credit unverified. Local-only file excluded from Git. A violet gradient is available on clean checkouts. |
+| `/images/dashboard/passenger-dashboard.png` | Passenger dashboard background | PNG | 1672 × 941 | 1,703,548 | Creator, source, rights, and credit unverified. Local-only file excluded from Git. A violet gradient is available on clean checkouts. |
+| `/media/experiences/space-experience.webp` | Experiences cabin image | WebP | 1672 × 941 | 541,006 | Creator, source, rights, and credit unverified. Already tracked since `3f41263` and retained for local development. |
+
+All three files are uncleared for public distribution. Establish the source, distribution rights, and required attribution for each file, or replace it with cleared artwork, before publishing any build or repository. Review the previously tracked Experiences image in the history intended for distribution as well as in the release tree.

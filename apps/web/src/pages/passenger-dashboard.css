@@ -810,3 +810,172 @@
 }
 
 /* END PHASE 3 PROFILE AND ACCOUNT SETTINGS */
+
+/* ORVIA CINEMATIC OVERVIEW HERO */
+
+.od-workspace .od-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 280px;
+
+    background-color: #100c1b;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(12, 9, 20, 0.85) 0%,
+            rgba(12, 9, 20, 0.45) 45%,
+            rgba(12, 9, 20, 0.02) 100%
+        ),
+        var(--orvia-dashboard-artwork, radial-gradient(ellipse at right, #362453, #110d1e 72%));
+
+    background-size: cover;
+    background-position: center, right center;
+    background-repeat: no-repeat;
+}
+
+.od-workspace .od-hero-planet {
+    display: none;
+}
+
+.od-workspace .od-hero h1 {
+    color: #f3f0fa;
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
+}
+
+.od-workspace .od-hero .od-muted {
+    color: #d4cede;
+}
+
+/* Tablet optimization */
+
+@media (max-width: 900px) {
+    .od-workspace .od-hero {
+        min-height: 280px;
+
+        background-image:
+            linear-gradient(
+                90deg,
+                rgba(12, 9, 20, 0.92),
+                rgba(12, 9, 20, 0.35)
+            ),
+            var(--orvia-dashboard-artwork, radial-gradient(ellipse at right, #362453, #110d1e 72%));
+
+        background-position: center, 70% center;
+    }
+}
+
+/* Mobile optimization */
+
+@media (max-width: 540px) {
+    .od-workspace .od-hero {
+        min-height: 320px;
+
+        background-image:
+            linear-gradient(
+                90deg,
+                rgba(12, 9, 20, 0.94),
+                rgba(12, 9, 20, 0.65)
+            ),
+            var(--orvia-dashboard-artwork, radial-gradient(ellipse at right, #362453, #110d1e 72%));
+
+        background-position: center, 75% center;
+    }
+}
+
+/* END ORVIA CINEMATIC OVERVIEW HERO */
+
+/* ORVIA FINAL HERO CORRECTION */
+
+/* Remove original decorative elements */
+
+.od-workspace .od-hero::before,
+.od-workspace .od-hero::after,
+.od-workspace .od-hero [class*="planet"],
+.od-workspace .od-hero [class*="orbit"],
+.od-workspace .od-hero [class*="ring"] {
+    display: none !important;
+}
+
+/* Retain only the cinematic background image */
+
+.od-workspace .od-hero {
+    background-color: #100c1b;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            #100c1b 0%,
+            rgba(16, 12, 27, 0.95) 30%,
+            rgba(16, 12, 27, 0.15) 65%,
+            transparent 100%
+        ),
+        var(--orvia-dashboard-artwork, radial-gradient(ellipse at right, #362453, #110d1e 72%));
+
+    background-size: 100% 100%, auto 125%;
+    background-position: center, right center;
+    background-repeat: no-repeat;
+}
+
+/* Mobile background optimization */
+
+@media (max-width: 900px) {
+    .od-workspace .od-hero {
+        background-size: 100% 100%, auto 110%;
+    }
+}
+
+@media (max-width: 540px) {
+    .od-workspace .od-hero {
+        background-image:
+            linear-gradient(
+                90deg,
+                rgba(16, 12, 27, 0.95),
+                rgba(16, 12, 27, 0.65)
+            ),
+            var(--orvia-dashboard-artwork, radial-gradient(ellipse at right, #362453, #110d1e 72%));
+
+        background-size: 100% 100%, auto 100%;
+        background-position: center, right center;
+    }
+}
+
+/* END ORVIA FINAL HERO CORRECTION */
+
+/* FINAL PLANET DISABLE */
+
+.od-workspace .od-hero-art,
+.od-workspace .od-hero-art::before,
+.od-workspace .od-hero-art::after {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    content: none !important;
+}
+
+.od-workspace .od-hero {
+    background-color: #110d1e;
+    background-image:
+        var(--orvia-dashboard-artwork, radial-gradient(ellipse at right, #362453, #110d1e 72%));
+    background-size: auto 100%;
+    background-position: right center;
+    background-repeat: no-repeat;
+}
+
+@media (max-width: 768px) {
+    .od-workspace .od-hero {
+        background-image:
+            linear-gradient(
+                90deg,
+                rgba(17, 13, 30, 0.94),
+                rgba(17, 13, 30, 0.55)
+            ),
+            var(--orvia-dashboard-artwork, radial-gradient(ellipse at right, #362453, #110d1e 72%));
+
+        background-size: 100% 100%, auto 100%;
+        background-position: center, right center;
+    }
+}
+
+/* END FINAL PLANET DISABLE */

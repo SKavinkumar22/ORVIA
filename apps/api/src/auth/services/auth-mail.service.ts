@@ -55,7 +55,10 @@ export class AuthMailService {
       host,
       port,
       secure: port === 465,
-      requireTLS: !development && port !== 465,
+      requireTLS:
+        port !== 465 &&
+        (!development ||
+          !['127.0.0.1', 'localhost', '::1'].includes(host)),
       connectionTimeout: 5000,
       greetingTimeout: 5000,
       socketTimeout: 10000,

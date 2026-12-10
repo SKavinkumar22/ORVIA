@@ -984,3 +984,187 @@ html {
     line-height: 1.8;
     color: var(--orvia-content-color);
 }
+
+/* ORVIA PREMIUM EXPERIENCES */
+
+.landing-page #experiences .experience-layout {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1.05fr)
+        minmax(0, 1fr);
+
+    align-items: stretch;
+    gap: clamp(2rem, 4vw, 4.5rem);
+}
+
+/* Image follows the full height of the experience list */
+
+.landing-page #experiences .experience-image-wrapper {
+    position: relative;
+    align-self: stretch;
+
+    width: 100%;
+    height: auto;
+    min-height: 0;
+
+    aspect-ratio: auto;
+
+    overflow: hidden;
+
+    border: 1px solid rgba(190, 170, 240, 0.20);
+    border-radius: 1.25rem;
+
+    background: #0b0911;
+}
+
+/* Absolute positioning prevents the image from
+   determining the grid row height */
+
+.landing-page #experiences .experience-image {
+    position: absolute;
+    inset: 0;
+
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    max-width: none;
+    max-height: none;
+
+    object-fit: cover;
+    object-position: center;
+
+    opacity: 1;
+
+    filter: brightness(1.08)
+            contrast(1.03)
+            saturate(0.95);
+}
+
+/* Experience descriptions */
+
+.landing-page #experiences .experience-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    align-content: stretch;
+
+    margin: 0;
+    padding: 0;
+
+    min-width: 0;
+}
+
+.landing-page #experiences .experience-item {
+    position: relative;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    padding-block: 1.4rem;
+    padding-inline-start: 5.1rem;
+
+    border-bottom: 1px solid rgba(190, 170, 240, 0.16);
+}
+
+.landing-page #experiences .experience-item:first-child {
+    padding-top: 0;
+}
+
+.landing-page #experiences .experience-item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+/* Violet line icons */
+
+.landing-page #experiences .experience-symbol {
+    position: absolute;
+
+    left: 0;
+    top: 1.4rem;
+
+    width: 3.65rem;
+    height: 3.65rem;
+
+    display: grid;
+    place-items: center;
+
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    border-radius: 0.9rem;
+
+    background: rgba(25, 17, 38, 0.75);
+    color: #b69af8;
+}
+
+.landing-page #experiences .experience-item:first-child
+.experience-symbol {
+    top: 0;
+}
+
+.landing-page #experiences .experience-symbol svg {
+    width: 1.85rem;
+    height: 1.85rem;
+}
+
+.landing-page #experiences .experience-item dt {
+    color: #efebf6;
+
+    font-size: clamp(1.05rem, 1.4vw, 1.35rem);
+    font-weight: 600;
+
+    line-height: 1.4;
+    margin-bottom: 0.4rem;
+}
+
+.landing-page #experiences .experience-item dd {
+    margin: 0;
+    color: #bdb7ca;
+    line-height: 1.8;
+}
+
+/* Tablet and mobile */
+
+@media (max-width: 900px) {
+
+    .landing-page #experiences .experience-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+    }
+
+    .landing-page #experiences .experience-image-wrapper {
+        aspect-ratio: 16 / 9;
+        height: auto;
+        border-radius: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .landing-page #experiences .experience-item {
+        padding-inline-start: 3.65rem;
+        padding-block: 1.15rem;
+    }
+
+    .landing-page #experiences .experience-item:first-child {
+        padding-block-start: 0;
+    }
+
+    .landing-page #experiences .experience-item:last-child {
+        padding-block-end: 0;
+    }
+
+    .landing-page #experiences .experience-symbol {
+        width: 2.65rem;
+        height: 2.65rem;
+        top: 1.15rem;
+    }
+
+    .landing-page #experiences .experience-symbol svg {
+        width: 1.4rem;
+        height: 1.4rem;
+    }
+}
+
+/* END ORVIA PREMIUM EXPERIENCES */

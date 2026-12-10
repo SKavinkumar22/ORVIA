@@ -91,7 +91,7 @@ test('Passenger registration through browser', async ({ page }) => {
 
   await expect(
     page.getByText(
-      'Registration received. Check your email for a verification link.',
+      'If your email is eligible, you will receive a verification link. Already registered? Sign in or reset your password.',
     ),
   ).toBeVisible({ timeout: 15000 })
 })

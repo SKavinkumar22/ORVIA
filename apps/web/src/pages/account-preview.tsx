@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import {
@@ -144,7 +144,7 @@ export default function AccountPreview(
         })
 
         setSuccess(
-          'Registration received. Check your email for a verification link.',
+          'If your email is eligible, you will receive a verification link. Already registered? Sign in or reset your password.',
         )
       }
 
@@ -199,21 +199,32 @@ export default function AccountPreview(
   const page = content[mode]
 
   return (
-    <section className="orvia-auth-shell container-shell">
+    <section
+      className="orvia-auth-shell container-shell"
+      style={{ '--orvia-auth-artwork': import.meta.env.ORVIA_AUTH_ARTWORK } as CSSProperties}
+    >
       <div className="orvia-auth-visual">
-        <p className="eyebrow">ORVIA / PASSENGER EXPERIENCE</p>
-        <div className="orvia-auth-orbit" aria-hidden="true">
-          <div className="orvia-auth-planet" />
-          <div className="orvia-auth-ring" />
-          <div className="orvia-auth-ring outer" />
-        </div>
+        <div className="orvia-auth-editorial">
+          <p className="orvia-auth-kicker">
+            ORVIA / THE ART OF EXPLORATION
+          </p>
 
-        <h2>Your journey begins beyond Earth.</h2>
-        <p>One account. An entire universe of possibilities.</p>
+          <h2>
+            Beyond the
+            <span> extraordinary.</span>
+          </h2>
 
-        <div className="orvia-auth-security">
-          <ShieldCheck aria-hidden="true" />
-          Secure passenger access
+          <p className="orvia-auth-editorial-description">
+            Your next chapter begins beyond Earth.
+            Discover a new dimension of travel.
+          </p>
+
+          <div className="orvia-auth-editorial-divider" />
+
+          <div className="orvia-auth-security">
+            <ShieldCheck aria-hidden="true" />
+            Secure passenger access
+          </div>
         </div>
       </div>
 

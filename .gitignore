@@ -46,6 +46,11 @@ lighthouse-*.json
 *.key
 *.pfx
 *.p12
+*.dpapi
+
+# Local-only artwork pending distribution clearance
+/apps/web/public/images/auth/space-travel-auth-hero.png
+/apps/web/public/images/dashboard/passenger-dashboard.png
 
 # Local database backups
 *.dump

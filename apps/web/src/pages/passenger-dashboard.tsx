@@ -1,5 +1,5 @@
 import { PassengerProfileEditor } from '@/components/passenger/passenger-profile-editor'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import {
@@ -325,8 +325,6 @@ export default function PassengerDashboard() {
     return (
       <>
         <section className="od-hero">
-          <div className="od-hero-art" aria-hidden="true" />
-
           <div className="od-hero-copy">
             <p className="od-eyebrow">
               PASSENGER COMMAND CENTER
@@ -548,7 +546,10 @@ export default function PassengerDashboard() {
   }
 
   return (
-    <section className="od-workspace">
+    <section
+      className="od-workspace"
+      style={{ '--orvia-dashboard-artwork': import.meta.env.ORVIA_DASHBOARD_ARTWORK } as CSSProperties}
+    >
       <header className="od-topbar">
         <div className="od-topbar-brand">
           <button

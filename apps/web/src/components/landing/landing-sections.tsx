@@ -5,7 +5,12 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUpRight,
+  BedDouble,
+  Earth,
+  Footprints,
   MessageSquareQuote,
+  MoveUpRight,
+  Orbit,
 } from 'lucide-react'
 
 import {
@@ -40,6 +45,14 @@ import {
 } from './content'
 
 import { TestimonialPanel } from './testimonial-panel'
+
+const experienceIcons: Record<string, typeof Orbit> = {
+  'Zero gravity': MoveUpRight,
+  'Spacewalk simulations': Footprints,
+  'Earth observation': Earth,
+  'Orbital stays': BedDouble,
+  'Planetary exploration': Orbit,
+}
 
 
 /* ========================================
@@ -520,30 +533,33 @@ export function LandingSections() {
         description="Five immersive experience concepts inspired by space exploration and life beyond Earth."
       >
         <div className="landing-pair experience-layout">
-
           <div className="experience-image-wrapper">
-  <img
-    src="/media/experiences/space-experience.webp"
-    alt="ORVIA space experience"
-    className="experience-image"
-    loading="lazy"
-    decoding="async"
-  />
-</div>
+            <img
+              src="/media/experiences/space-experience.webp"
+              alt="Interior view of the spacecraft cabin"
+              className="experience-image"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
 
           <dl className="experience-list">
+            {experiences.map(([name, description]) => {
+              const Icon = experienceIcons[name]
 
-            {experiences.map(
-              ([name, description]) => (
-                <div key={name}>
-                  <dt>{name}</dt>
+              return (
+                <div key={name} className="experience-item">
+                  <dt>
+                    <span className="experience-symbol" aria-hidden="true">
+                      <Icon strokeWidth={1.5} />
+                    </span>
+                    {name}
+                  </dt>
                   <dd>{description}</dd>
                 </div>
               )
-            )}
-
+            })}
           </dl>
-
         </div>
       </LandingSection>
 
