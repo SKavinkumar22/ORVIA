@@ -1,4 +1,5 @@
 import { PassengerProfileEditor } from '@/components/passenger/passenger-profile-editor'
+import DestinationExplorer from '@/components/destinations/destination-explorer'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate } from 'react-router'
 
@@ -500,29 +501,7 @@ export default function PassengerDashboard() {
     }
 
     if (panel === 'destinations') {
-      return (
-        <section className="od-panel">
-          <Globe className="od-panel-icon" aria-hidden="true" />
-          <h1>Explore destinations</h1>
-          <p className="od-muted">
-            Discover ORVIA's conceptual space travel
-            destinations.
-          </p>
-
-          <Link
-            className="od-button od-primary"
-            to="/#destinations"
-          >
-            View destinations
-            <ArrowUpRight aria-hidden="true" />
-          </Link>
-
-          <p className="od-muted">
-            Interactive destination explorer is planned
-            for Phase 4.
-          </p>
-        </section>
-      )
+      return <DestinationExplorer />
     }
 
     return (

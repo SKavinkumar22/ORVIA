@@ -7,6 +7,47 @@ datasource db {
   provider = "postgresql"
 }
 
+enum DestinationCategory {
+  ORBIT
+  MOON
+  TERRESTRIAL
+  GAS_GIANT
+  ICE_GIANT
+  STATION
+}
+
+enum DestinationStatus {
+  CONCEPT
+  SIMULATION
+}
+
+model Destination {
+  id                     String              @id @default(uuid()) @db.Uuid
+  slug                   String              @unique @db.VarChar(80)
+  name                   String              @db.VarChar(100)
+  category               DestinationCategory
+  description            String
+  radiusKm               Float?
+  gravityMs2             Float?
+  atmosphere             String
+  temperature            String
+  referenceDistanceKm    Float
+  distanceBasis          String
+  scienceSources         String[]
+  photoPath              String?
+  texturePath            String?
+  simulatedDurationHours Int
+  experiences            String[]
+  status                 DestinationStatus   @default(CONCEPT)
+  featured               Boolean             @default(false)
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  @@index([category, status])
+  @@index([featured, name])
+  @@map("destinations")
+}
+
 // ==============================
 // USER ROLES
 // ==============================

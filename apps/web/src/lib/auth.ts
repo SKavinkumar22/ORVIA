@@ -77,6 +77,7 @@ async function send<T>(
   method = 'GET',
   body?: object,
   token?: string | null,
+  signal?: AbortSignal,
 ): Promise<T> {
   const headers = new Headers()
 
@@ -98,7 +99,9 @@ async function send<T>(
       body: body === undefined
         ? undefined
         : JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+        : AbortSignal.timeout(15000),
     },
   )
 
@@ -122,6 +125,10 @@ export function publicRequest<T>(
   body: object,
 ) {
   return send<T>(path, 'POST', body)
+}
+
+export function readPublic<T>(path: string, signal?: AbortSignal) {
+  return send<T>(path, 'GET', undefined, undefined, signal)
 }
 
 export async function login(

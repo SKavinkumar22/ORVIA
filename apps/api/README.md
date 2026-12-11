@@ -23,6 +23,27 @@
 
 ## Description
 
+### ORVIA destination catalog
+
+Apply migrations to an isolated or explicitly approved PostgreSQL database, then set `DATABASE_URL` for the seed process and run the following from `apps/api`.
+
+```sh
+pnpm exec prisma migrate deploy --config prisma7.config.ts
+pnpm exec prisma generate --config prisma7.config.ts
+node prisma/seed-destinations.mjs
+```
+
+The seed inserts nine destinations by slug and preserves existing catalog entries on repeat runs. It does not load environment files or send email.
+
+| Method and path | Access and behavior |
+| --- | --- |
+| `GET /api/destinations` | Public catalog with `q`, `category`, `status`, `featured`, `page`, and `limit` filters. Page size defaults to 20 and is capped at 50. |
+| `GET /api/destinations/:slug` | Public detail with scientific sources, the distance basis, and separately labeled simulation fields. |
+| `POST /api/destinations` | Verified administrator with a bearer token and allowed request origin. Creates a validated record and rejects duplicate slugs. |
+| `PATCH /api/destinations/:slug` | Same administrator requirements. Updates the status and featured flag. |
+
+Planet distance values are Sun-centred reference orbital distances. The Moon uses a rounded mean distance from Earth. Earth Orbit uses an illustrative altitude. None of these values is a live distance, route length, or flight estimate. Journey durations and experience concepts are fictional. The explorer uses an illustrative 3D model and keeps the destination list available when WebGL is disabled.
+
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
 ## Project setup
