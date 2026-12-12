@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import {
   ArrowLeft,
@@ -72,6 +72,7 @@ export default function AccountPreview(
   { mode }: { mode: Mode },
 ) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
@@ -130,7 +131,9 @@ export default function AccountPreview(
     try {
       if (mode === 'login') {
         await login(email.trim(), password)
-        navigate('/dashboard', { replace: true })
+        const destination = searchParams.get('destination')
+        navigate(destination && /^[a-z0-9-]{1,80}$/.test(destination)
+          ? `/dashboard?panel=destinations&destination=${encodeURIComponent(destination)}` : '/dashboard', { replace: true })
         return
       }
 

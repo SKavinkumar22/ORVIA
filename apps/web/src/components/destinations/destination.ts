@@ -13,7 +13,6 @@ export type Destination = {
   distanceBasis: string
   scienceSources: string[]
   photoPath: string | null
-  texturePath: string | null
   simulatedDurationHours: number
   experiences: string[]
   status: 'CONCEPT' | 'SIMULATION'

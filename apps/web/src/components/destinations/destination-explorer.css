@@ -7,14 +7,14 @@
   color: #f3eef8;
 }
 
-.de-intro, .de-orbit-footer, .de-actions, .de-tools {
+.de-intro, .de-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: .65rem 1rem;
 }
 
-.de-intro, .de-orbit-footer { justify-content: space-between; }
+.de-intro { justify-content: space-between; }
 .de-intro h1 {
   margin: 0 0 .35rem;
   font-size: clamp(1.65rem, 4.2vw, 3.2rem);
@@ -37,42 +37,13 @@
 }
 .de-notice, .de-plan, .de-comparison { display: grid; justify-items: start; gap: .65rem; }
 
-.de-orbit, .de-navigation, .de-detail {
+.de-navigation, .de-detail {
   border: 1px solid var(--de-line);
   border-radius: 1rem;
   background: #110d18;
   min-width: 0;
   overflow: hidden;
 }
-.de-viewport {
-  position: relative;
-  height: clamp(16rem, 46vw, 35rem);
-  max-height: 63vh;
-  background: radial-gradient(ellipse at center, #1a1425, #08070e 72%);
-}
-.de-viewport > p { padding: 1rem; }
-.de-orbit-footer { padding: .8rem 1rem; border-top: 1px solid var(--de-line); }
-.de-orbit-footer p, .de-tools > span { font-size: .85rem; }
-.de-tools { gap: .55rem; }
-.de-planet-labels {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.de-planet-label {
-  position: absolute;
-  visibility: hidden;
-  transform: translate(-50%, -115%);
-  white-space: nowrap;
-  padding: .2rem .4rem;
-  border-radius: .3rem;
-  background: #0d0a13eb;
-  color: #e0d8ea;
-  font: 500 .74rem/1.2 system-ui, sans-serif;
-}
-.de-planet-selected { color: #f4e9ff; z-index: 1; box-shadow: 0 0 0 1px #ae94d2; }
-
 .de-catalog {
   display: grid;
   grid-template-columns: minmax(12rem, .36fr) minmax(0, 1fr);
@@ -164,6 +135,4 @@
 
 @media (max-width: 480px) {
   .de-facts { grid-template-columns: minmax(0, 1fr); }
-  .de-viewport { height: 17rem; }
-  .de-tools { gap: .35rem; }
 }

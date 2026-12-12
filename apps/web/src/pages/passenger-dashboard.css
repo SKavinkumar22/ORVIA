@@ -751,6 +751,9 @@
   z-index: 30;
 }
 
+html:has(.od-workspace) { scroll-padding-top: 6rem; }
+.od-content :is(h1, h2, h3, h4, [tabindex="-1"], summary, button, input, select) { scroll-margin-top: .65rem; }
+
 .od-workspace {
   min-height: 100vh;
   min-height: 100dvh;

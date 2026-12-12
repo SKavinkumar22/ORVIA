@@ -7,9 +7,10 @@ import { CreateDestinationDto, DestinationQueryDto, UpdateDestinationDto } from 
 export class DestinationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(query: DestinationQueryDto) {
+  async list(query: DestinationQueryDto, includeHidden = false) {
     const q = query.q?.trim();
     const where: Prisma.DestinationWhereInput = {
+      passengerVisible: includeHidden ? undefined : true,
       category: query.category,
       status: query.status,
       featured: query.featured === undefined ? undefined : query.featured === 'true',
@@ -32,8 +33,10 @@ export class DestinationsService {
     return { items, total, page: query.page, limit: query.limit };
   }
 
-  async detail(slug: string) {
-    const destination = await this.prisma.destination.findUnique({ where: { slug } });
+  async detail(slug: string, includeHidden = false) {
+    const destination = await this.prisma.destination.findUnique({
+      where: { slug, passengerVisible: includeHidden ? undefined : true },
+    });
     if (!destination) throw new NotFoundException('Destination not found.');
     return destination;
   }

@@ -35,7 +35,6 @@
 }
 @keyframes star-breathe { from { opacity: .38; } to { opacity: .7; } }
 .space-background[data-paused="true"] .space-stars { animation-play-state: paused; }
-.scene-slot, .scene-slot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .background-control { position: fixed; right: 1rem; bottom: 1rem; z-index: 2; }
 .background-control .button { border-radius: 50%; background: #08080cf5; }
 
@@ -297,43 +296,6 @@
 @media (max-width: 767px) {
     .public-layout .wordmark {
         font-size: 1.05rem;
-    }
-}
-.scene-slot {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.scene-slot canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.scene-slot::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-
-    background: linear-gradient(
-        90deg,
-        rgba(0, 0, 0, 0.94) 0%,
-        rgba(0, 0, 0, 0.75) 25%,
-        rgba(0, 0, 0, 0.35) 45%,
-        transparent 75%
-    );
-}
-
-@media (max-width: 767px) {
-    .scene-slot::after {
-        background: linear-gradient(
-            90deg,
-            rgba(0, 0, 0, 0.85),
-            rgba(0, 0, 0, 0.25)
-        );
     }
 }
 .destination-image-wrapper {

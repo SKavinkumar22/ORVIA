@@ -22,6 +22,7 @@ import {
 import * as m from 'motion/react-m'
 
 import { ButtonLink } from '@/components/ui/button'
+import { destinationArtwork } from '@/components/destinations/destination-artwork'
 
 import {
   Container,
@@ -59,13 +60,6 @@ const experienceIcons: Record<string, typeof Orbit> = {
    ORVIA DESTINATION IMAGE CONFIGURATION
 ======================================== */
 
-const destinationImages: Record<string, string> = {
-  'Earth Orbit': '/media/destinations/Earth.webp',
-  'The Moon': '/media/destinations/Moon.webp',
-  'Mars': '/media/destinations/Mars.webp',
-  'Europa': '/media/destinations/Europa.webp',
-  'Saturn Orbit': '/media/destinations/Saturn.webp',
-}
 
 
 /* ========================================
@@ -156,12 +150,7 @@ function DestinationVisual({
   name: string
   kind: string
 }) {
-  const image =
-    destinationImages[name] ??
-    Object.entries(destinationImages).find(
-      ([key]) =>
-        key.toLowerCase() === name.toLowerCase()
-    )?.[1]
+  const image = destinationArtwork(kind)
 
   if (!image) {
     return <ConceptVisual kind={kind} />
@@ -287,6 +276,9 @@ function DestinationCarousel() {
                 <h3>{name}</h3>
 
                 <p>{description}</p>
+                <ButtonLink to={`/login?destination=${visual === 'earth' ? 'earth-orbit' : visual}`} variant="secondary">
+                  Explore {name}
+                </ButtonLink>
 
               </div>
 

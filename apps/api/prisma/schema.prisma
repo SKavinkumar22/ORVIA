@@ -40,11 +40,15 @@ model Destination {
   experiences            String[]
   status                 DestinationStatus   @default(CONCEPT)
   featured               Boolean             @default(false)
+  passengerVisible       Boolean             @default(false)
   createdAt              DateTime            @default(now())
   updatedAt              DateTime            @updatedAt
 
+  missions Mission[]
+
   @@index([category, status])
   @@index([featured, name])
+  @@index([passengerVisible, featured, name])
   @@map("destinations")
 }
 
@@ -121,6 +125,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   authAuditLogs           AuthAuditLog[]
+  missionCatalogAudit     MissionCatalogAudit[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -235,4 +240,194 @@ model AuthAuditLog {
   @@index([event, createdAt])
   @@index([createdAt])
   @@map("auth_audit_logs")
+}
+
+enum MissionStatus {
+  CONCEPT
+  SIMULATION
+  ARCHIVED
+}
+
+enum DepartureStatus {
+  SCHEDULED
+  UNAVAILABLE
+  CANCELLED
+}
+
+model Spacecraft {
+  id                String @id @default(uuid()) @db.Uuid
+  slug              String @unique @db.VarChar(80)
+  name              String @db.VarChar(100)
+  category          String
+  description       String
+  passengerCapacity Int
+  crewCapacity      Int
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+  specifications    SpacecraftSpecification[]
+  facilities        SpacecraftFacility[]
+  missions          Mission[]
+  departures        MissionDeparture[]
+
+  @@unique([id, passengerCapacity])
+  @@map("spacecraft")
+}
+
+model SpacecraftSpecification {
+  spacecraftId String @db.Uuid
+  label        String @db.VarChar(100)
+  detail       String
+  spacecraft   Spacecraft @relation(fields: [spacecraftId], references: [id], onDelete: Cascade)
+
+  @@id([spacecraftId, label])
+  @@map("spacecraft_specifications")
+}
+
+model SpacecraftFacility {
+  spacecraftId String @db.Uuid
+  label        String @db.VarChar(100)
+  detail       String
+  spacecraft   Spacecraft @relation(fields: [spacecraftId], references: [id], onDelete: Cascade)
+
+  @@id([spacecraftId, label])
+  @@map("spacecraft_facilities")
+}
+
+model Mission {
+  id            String @id @default(uuid()) @db.Uuid
+  slug          String @unique @db.VarChar(80)
+  name          String @db.VarChar(120)
+  description   String
+  destinationId String @db.Uuid
+  spacecraftId  String @db.Uuid
+  status        MissionStatus @default(CONCEPT)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  spacecraft    Spacecraft @relation(fields: [spacecraftId], references: [id], onDelete: Restrict)
+  itinerary     MissionItineraryStop[]
+  requirements  MissionRequirement[]
+  departures    MissionDeparture[]
+  classes       MissionClass[]
+
+  @@unique([id, spacecraftId])
+  @@index([destinationId, status, name])
+  @@index([spacecraftId, status])
+  @@map("missions")
+}
+
+model MissionItineraryStop {
+  missionId String @db.Uuid
+  position  Int
+  title     String @db.VarChar(120)
+  detail    String
+  mission   Mission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@id([missionId, position])
+  @@map("mission_itinerary")
+}
+
+model MissionRequirement {
+  missionId String @db.Uuid
+  code      String @db.VarChar(80)
+  detail    String
+  mission   Mission @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@id([missionId, code])
+  @@map("mission_requirements")
+}
+
+model MissionDeparture {
+  id                String @id @default(uuid()) @db.Uuid
+  missionId         String @db.Uuid
+  spacecraftId      String @db.Uuid
+  passengerCapacity Int
+  allocatedCapacity Int @default(0)
+  departureAt       DateTime @db.Timestamptz(3)
+  arrivalAt         DateTime @db.Timestamptz(3)
+  durationMinutes   Int
+  status            DepartureStatus @default(UNAVAILABLE)
+  currency          String @db.Char(3)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+  mission           Mission @relation(fields: [missionId, spacecraftId], references: [id, spacecraftId], onDelete: Restrict, onUpdate: Restrict)
+  spacecraft        Spacecraft @relation(fields: [spacecraftId, passengerCapacity], references: [id, passengerCapacity], onDelete: Restrict, onUpdate: Restrict)
+  inventory         DepartureClassInventory[]
+  requirements      DepartureRequirement[]
+
+  @@unique([id, missionId])
+  @@unique([missionId, departureAt])
+  @@index([status, departureAt])
+  @@index([spacecraftId, departureAt])
+  @@map("mission_departures")
+}
+
+model DepartureRequirement {
+  departureId String @db.Uuid
+  code        String @db.VarChar(80)
+  detail      String
+  departure   MissionDeparture @relation(fields: [departureId], references: [id], onDelete: Cascade)
+
+  @@id([departureId, code])
+  @@map("departure_requirements")
+}
+
+model TravelClass {
+  id            String @id @default(uuid()) @db.Uuid
+  slug          String @unique @db.VarChar(80)
+  name          String @db.VarChar(120)
+  rank          Int @unique
+  accommodation String
+  privacy       String
+  observation   String
+  hospitality   String
+  concierge     String
+  storage       String
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  missions      MissionClass[]
+
+  @@map("travel_classes")
+}
+
+model MissionClass {
+  missionId     String @db.Uuid
+  travelClassId String @db.Uuid
+  accommodation String
+  mission        Mission @relation(fields: [missionId], references: [id], onDelete: Restrict)
+  travelClass    TravelClass @relation(fields: [travelClassId], references: [id], onDelete: Restrict)
+  inventory      DepartureClassInventory[]
+
+  @@id([missionId, travelClassId])
+  @@index([travelClassId, missionId])
+  @@map("mission_classes")
+}
+
+model DepartureClassInventory {
+  departureId   String @db.Uuid
+  missionId     String @db.Uuid
+  travelClassId String @db.Uuid
+  capacity      Int
+  priceMinor    BigInt
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  departure     MissionDeparture @relation(fields: [departureId, missionId], references: [id, missionId], onDelete: Restrict, onUpdate: Restrict)
+  missionClass  MissionClass @relation(fields: [missionId, travelClassId], references: [missionId, travelClassId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([departureId, travelClassId])
+  @@index([missionId, travelClassId])
+  @@map("departure_class_inventory")
+}
+
+model MissionCatalogAudit {
+  id        String @id @default(uuid()) @db.Uuid
+  actorId   String @db.Uuid
+  action    String @db.VarChar(80)
+  subject   String @db.VarChar(160)
+  changes   Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  actor     User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@map("mission_catalog_audit")
 }

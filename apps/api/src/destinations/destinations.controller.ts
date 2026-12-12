@@ -23,6 +23,20 @@ export class DestinationsController {
     return this.destinations.list(query);
   }
 
+  @Get('admin/catalog')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  adminList(@Query() query: DestinationQueryDto) {
+    return this.destinations.list(query, true);
+  }
+
+  @Get('admin/catalog/:slug')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  adminDetail(@Param() { slug }: DestinationSlugDto) {
+    return this.destinations.detail(slug, true);
+  }
+
   @Get(':slug')
   detail(@Param() { slug }: DestinationSlugDto) {
     return this.destinations.detail(slug);

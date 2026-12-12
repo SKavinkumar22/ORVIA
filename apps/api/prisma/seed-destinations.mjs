@@ -181,7 +181,6 @@ const photos = {
   uranus: 'uranus-photo',
   neptune: 'neptune-photo',
 };
-const textures = { 'earth-orbit': 'earth-map', moon: 'moon-map' };
 const mediaPath = (file) => file ? `/media/explorer/${file}.webp` : null;
 
 const client = new pg.Client({ connectionString });
@@ -199,14 +198,14 @@ try {
       INSERT INTO destinations (
         id, slug, name, category, description, "radiusKm", "gravityMs2", atmosphere,
         temperature, "referenceDistanceKm", "distanceBasis", "scienceSources",
-        "simulatedDurationHours", experiences, status, featured, "photoPath", "texturePath", "updatedAt"
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW())
+        "simulatedDurationHours", experiences, status, featured, "photoPath", "updatedAt", "passengerVisible"
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, NOW(), $18)
       ON CONFLICT (slug) DO NOTHING
     `, [
       randomUUID(), slug, name, category, description, radiusKm, gravityMs2, atmosphere,
       temperature, distance, basis, [sourceIndex, sourceIndex + body + 'fact.html'],
       duration, experiences, featured ? 'SIMULATION' : 'CONCEPT', featured,
-      mediaPath(photos[slug]), mediaPath(textures[slug]),
+      mediaPath(photos[slug]), featured,
     ]);
   }
   await client.query('COMMIT');

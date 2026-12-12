@@ -105,19 +105,22 @@ async function send<T>(
     },
   )
 
-  const data = await response.json().catch(() => ({}))
+  const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    const message = Array.isArray(data.message)
+    const message = Array.isArray(data?.message)
       ? data.message.join(' ')
-      : typeof data.message === 'string'
+      : typeof data?.message === 'string'
         ? data.message
         : 'Request could not be completed.'
 
     throw new ApiError(message, response.status)
   }
 
-  return data as T
+  if (method === 'GET' && data === null && response.status !== 204) {
+    throw new ApiError('The server did not return catalog data.', 502)
+  }
+  return (data ?? {}) as T
 }
 
 export function publicRequest<T>(

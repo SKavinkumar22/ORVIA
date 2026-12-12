@@ -1,7 +1,8 @@
 import { PassengerProfileEditor } from '@/components/passenger/passenger-profile-editor'
 import DestinationExplorer from '@/components/destinations/destination-explorer'
-import { useEffect, useState, type CSSProperties } from 'react'
-import { Link, useNavigate } from 'react-router'
+import SpacecraftCatalog from '@/components/destinations/spacecraft-catalog'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import {
   LayoutDashboard,
@@ -17,6 +18,8 @@ import {
   LogOut,
   Monitor,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   X,
   ArrowUpRight,
   CheckCircle,
@@ -40,11 +43,13 @@ import {
 
 import './authentication.css'
 import './passenger-dashboard.css'
+import '@/components/passenger/passenger-design.css'
 
 const navigation = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'profile', label: 'My profile', icon: UserRound },
   { id: 'destinations', label: 'Destinations', icon: Globe },
+  { id: 'fleet', label: 'Spacecraft fleet', icon: Rocket },
   { id: 'journeys', label: 'My journeys', icon: Rocket },
   { id: 'commerce', label: 'Space commerce', icon: ShoppingBag },
   { id: 'training', label: 'Training', icon: Activity },
@@ -55,6 +60,11 @@ const navigation = [
 ] as const
 
 type Panel = typeof navigation[number]['id']
+const navigationGroups: { label: string; items: Panel[] }[] = [
+  { label: 'Explore', items: ['overview', 'destinations', 'fleet', 'journeys'] },
+  { label: 'Services', items: ['commerce', 'training', 'billing'] },
+  { label: 'Account', items: ['profile', 'security', 'settings', 'notifications'] },
+]
 
 const fieldLabels: Record<string, string> = {
   firstName: 'First name',
@@ -71,11 +81,18 @@ export default function PassengerDashboard() {
 
   const [data, setData] = useState<ProfileResponse | null>(null)
   const [sessions, setSessions] = useState<DeviceSession[]>([])
-  const [panel, setPanel] = useState<Panel>('overview')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const panel = navigation.find(item => item.id === searchParams.get('panel'))?.id ?? 'overview'
   const [menuOpen, setMenuOpen] = useState(false)
+  const [compactSidebar, setCompactSidebar] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const content = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!loading) content.current?.focus({ preventScroll: true })
+  }, [loading, panel])
 
   useEffect(() => {
     let active = true
@@ -102,7 +119,10 @@ export default function PassengerDashboard() {
           failure instanceof ApiError &&
           failure.status === 401
         ) {
-          navigate('/login', { replace: true })
+          const destinationLink = new URLSearchParams(window.location.search).get('destination')
+          const login = destinationLink && /^[a-z0-9-]{1,80}$/.test(destinationLink)
+            ? `/login?destination=${encodeURIComponent(destinationLink)}` : '/login'
+          navigate(login, { replace: true })
         } else {
           setError(errorMessage(failure))
         }
@@ -120,7 +140,12 @@ export default function PassengerDashboard() {
   }, [navigate])
 
   function selectPanel(next: Panel) {
-    setPanel(next)
+    if (next !== panel) {
+      const params = new URLSearchParams(searchParams)
+      params.set('panel', next)
+      setSearchParams(params)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
     setMenuOpen(false)
     setError('')
   }
@@ -504,6 +529,8 @@ export default function PassengerDashboard() {
       return <DestinationExplorer />
     }
 
+    if (panel === 'fleet') return <SpacecraftCatalog />
+
     return (
       <section className="od-panel od-coming-soon">
         <Clock className="od-panel-icon" aria-hidden="true" />
@@ -526,7 +553,7 @@ export default function PassengerDashboard() {
 
   return (
     <section
-      className="od-workspace"
+      className={`od-workspace${compactSidebar ? ' od-compact' : ''}`}
       style={{ '--orvia-dashboard-artwork': import.meta.env.ORVIA_DASHBOARD_ARTWORK } as CSSProperties}
     >
       <header className="od-topbar">
@@ -543,6 +570,13 @@ export default function PassengerDashboard() {
               : <Menu aria-hidden="true" />}
           </button>
 
+          <button type="button" className="od-icon-button od-desktop-toggle"
+            aria-label={compactSidebar ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={compactSidebar ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!compactSidebar} aria-controls="orvia-passenger-navigation"
+            onClick={() => setCompactSidebar(value => !value)}>
+            {compactSidebar ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+          </button>
           <span className="wordmark" aria-label="ORVIA">ORVIA<span>.</span></span>
         </div>
 
@@ -582,27 +616,20 @@ export default function PassengerDashboard() {
           <p className="od-eyebrow">PASSENGER WORKSPACE</p>
 
           <nav aria-label="Passenger dashboard">
-            {navigation.map(item => {
-              const Icon = item.icon
-
-              return (
-                <button
-                  key={item.id}
-                  className={
-                    `od-nav-button ${panel === item.id
-                      ? 'is-active'
-                      : ''}`
-                  }
-                  aria-current={
-                    panel === item.id ? 'page' : undefined
-                  }
-                  onClick={() => selectPanel(item.id)}
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{item.label}</span>
-                </button>
-              )
-            })}
+            {navigationGroups.map(group => (
+              <div key={group.label} className="od-nav-group" role="group" aria-label={group.label}>
+                <p className="od-nav-group-label" aria-hidden="true">{group.label}</p>
+                {group.items.map(id => {
+                  const item = navigation.find(entry => entry.id === id)!
+                  const Icon = item.icon
+                  return <button key={id} type="button" className={`od-nav-button ${panel === id ? 'is-active' : ''}`}
+                    aria-label={item.label} title={item.label} aria-current={panel === id ? 'page' : undefined}
+                    onClick={() => selectPanel(id)}>
+                    <Icon aria-hidden="true" /><span className="od-nav-label">{item.label}</span>
+                  </button>
+                })}
+              </div>
+            ))}
           </nav>
 
           <div className="od-sidebar-footer">
@@ -611,7 +638,7 @@ export default function PassengerDashboard() {
           </div>
         </aside>
 
-        <main className="od-content" id="main-content">
+        <main className="od-content" id="main-content" ref={content} tabIndex={-1}>
           <div className="od-breadcrumb">
             Passenger workspace / {activeLabel}
           </div>

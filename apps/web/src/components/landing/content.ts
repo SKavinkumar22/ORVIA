@@ -54,7 +54,7 @@ export const reasons = [
   ["Unified travel ecosystem", "Connect mission planning, commerce, training, hospitality and return travel in one platform."],
   ["Passenger-centric design", "Put individual preferences, comfort and preparation at the centre of each journey."],
   ["Intelligent automation", "Plan coordinated scheduling, mission dependencies and passenger notifications."],
-  ["Immersive exploration", "Combine destination discovery with planned interactive orbital and 3D simulations."],
+  ["Destination exploration", "Discover planetary artwork, scientific references and fictional mission profiles."],
   ["Personalized luxury", "Tailor accommodation, equipment and hospitality to the selected mission."],
   ["Privacy and security", "Design around authenticated access, role-based permissions and responsible data management."],
 ]

@@ -286,7 +286,8 @@ test(
 
       await expect(
         page.getByRole('heading', {
-          name: 'Welcome, Workspace.',
+          name: 'My profile',
+          exact: true,
         }),
       ).toBeVisible()
 
@@ -294,11 +295,6 @@ test(
         'aria-valuenow',
         '100',
       )
-
-      await nav.getByRole('button', {
-        name: 'My profile',
-        exact: true,
-      }).click()
 
       await expect(
         page.getByLabel('Nationality', { exact: true }),
@@ -417,14 +413,10 @@ test(
 
       await expect(
         page.getByRole('heading', {
-          name: 'Welcome, Workspace.',
+          name: 'Account settings',
+          exact: true,
         }),
       ).toBeVisible()
-
-      await nav.getByRole('button', {
-        name: 'Settings',
-        exact: true,
-      }).click()
 
       await expect(
         page.getByLabel('Preferred language', {

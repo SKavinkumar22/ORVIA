@@ -19,7 +19,7 @@ ORVIA must never offer real-world spaceflight bookings, medical certifications o
 | Area | Backlog |
 | --- | --- |
 | Identity and passenger records | Authentication, authorization, passenger profiles |
-| Discovery and simulation | Destination explorer, interactive 3D solar system, spacecraft, missions, orbital simulation, journey tracking, tourism experiences |
+| Discovery and simulation | Cinematic 2D destination explorer, spacecraft, missions, journey tracking, tourism experiences |
 | Travel products and commerce | Seat selection, cabins, travel classes, reservations, payments, instalments, shopping, inventory, payload compatibility, food, accommodation |
 | Passenger preparation | Mandatory training, medical clearance simulation, passenger readiness, QR boarding passes, PDF tickets |
 | Mission changes | Mission postponement, dependency-based rescheduling, cancellations, refunds |

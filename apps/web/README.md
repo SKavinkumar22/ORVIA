@@ -11,9 +11,7 @@ Account routes display availability information. Booking and protected services 
 
 ## Violet Universe
 
-The installed implementation is a CSS fallback with an abstract foreground planet, subtle stars, and no network-loaded visual assets. The landing page exposes pause and resume when motion is enabled. Reduced motion uses a static view and background animation pauses when the tab becomes hidden.
-
-To activate the approved scene, supply the static background, Earth colour, cloud and night-light textures from the asset register. Build a single lazy Three.js / React Three Fiber renderer, with Drei only if the implementation needs it, and pass it to SpaceBackground. The scene receives a paused flag and a maximum device pixel ratio of 1.5. Use demand-based rendering when paused, check for a usable WebGL context in the renderer, and keep Earth, lighting and stars in one canvas. Position the camera responsively. The scene slot retains the CSS background during loading, render failure and context loss. Match the dark overlay to foreground contrast in browser tests before activating the scene.
+The landing page uses a cinematic 2D background with subtle CSS star motion. Passengers can pause the background, and motion also pauses when requested by system preferences or when the tab is hidden. The passenger Explorer and Fleet use 2D imagery, a shared search and selection layout, and progressive disclosure for reference material.
 
 ## DevTools
 
@@ -22,9 +20,8 @@ The normal development server keeps the Vite DevTools dock off the page. Develop
 ## Performance budgets
 
 - Initial JavaScript ≤ 150 KiB gzip and initial CSS ≤ 20 KiB gzip.
-- No network visual assets or WebGL download on the initial CSS fallback.
+- Keep the background and catalog independent of graphics hardware.
 - Lazy-load approved media below the fold with intrinsic dimensions. Target ≤ 250 KiB per responsive card image and ≤ 450 KiB for a static hero fallback.
-- Keep optional 3D JavaScript and texture tiers off the initial route and target a combined ≤ 2.5 MiB for the first desktop scene tier.
 - Target p75 LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1 once field data is available. Local measurements are recorded separately from field results.
 
 See [the asset approval register](./ASSET_MANIFEST.md).
