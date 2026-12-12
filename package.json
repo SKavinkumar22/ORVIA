@@ -6,7 +6,10 @@
     "doc": "docs",
     "test": "tests"
   },
-  "scripts": {},
+  "scripts": {
+    "dev:mailpit": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start-api-mail.ps1 -Mode mailpit",
+    "dev:brevo": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start-api-mail.ps1 -Mode brevo"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",

@@ -126,6 +126,7 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   authAuditLogs           AuthAuditLog[]
   missionCatalogAudit     MissionCatalogAudit[]
+  reservations            Reservation[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -268,6 +269,7 @@ model Spacecraft {
   facilities        SpacecraftFacility[]
   missions          Mission[]
   departures        MissionDeparture[]
+  cabin             CabinConfiguration?
 
   @@unique([id, passengerCapacity])
   @@map("spacecraft")
@@ -413,8 +415,10 @@ model DepartureClassInventory {
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
   departure     MissionDeparture @relation(fields: [departureId, missionId], references: [id, missionId], onDelete: Restrict, onUpdate: Restrict)
   missionClass  MissionClass @relation(fields: [missionId, travelClassId], references: [missionId, travelClassId], onDelete: Restrict, onUpdate: Restrict)
+  reservations  Reservation[]
 
   @@id([departureId, travelClassId])
+  @@unique([departureId, travelClassId, capacity])
   @@index([missionId, travelClassId])
   @@map("departure_class_inventory")
 }
@@ -430,4 +434,65 @@ model MissionCatalogAudit {
 
   @@index([actorId, createdAt])
   @@map("mission_catalog_audit")
+}
+
+enum ReservationStatus {
+  HELD
+  RELEASED
+  EXPIRED
+  CONFIRMED
+  CANCELLED
+}
+
+model CabinConfiguration {
+  spacecraftId String @id @db.Uuid
+  name         String @db.VarChar(100)
+  columns      Int
+  sectionSize  Int
+  spacecraft   Spacecraft @relation(fields: [spacecraftId], references: [id], onDelete: Restrict)
+
+  @@map("cabin_configurations")
+}
+
+model Reservation {
+  id            String @id @default(uuid()) @db.Uuid
+  userId        String @db.Uuid
+  departureId   String @db.Uuid
+  travelClassId String @db.Uuid
+  classCapacity Int
+  position      Int
+  status        ReservationStatus @default(HELD)
+  requestId     String @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt     DateTime @db.Timestamptz(3)
+  confirmedAt   DateTime? @db.Timestamptz(3)
+  reference     String? @unique @db.VarChar(32)
+  amountMinor   BigInt?
+  currency      String? @db.Char(3)
+  partyLeaderId String? @db.Uuid
+  travelerName  String? @db.VarChar(201)
+  cancelledAt   DateTime? @db.Timestamptz(3)
+  user          User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  inventory     DepartureClassInventory @relation(fields: [departureId, travelClassId, classCapacity], references: [departureId, travelClassId, capacity], onDelete: Restrict, onUpdate: Cascade)
+  events        ReservationEvent[]
+  partyLeader   Reservation? @relation("ReservationParty", fields: [partyLeaderId, userId, departureId, travelClassId], references: [id, userId, departureId, travelClassId], onDelete: Restrict, onUpdate: Restrict, map: "reservation_party_leader_fkey")
+  partyMembers  Reservation[] @relation("ReservationParty")
+
+  @@unique([userId, requestId])
+  @@unique([id, userId, departureId, travelClassId], map: "reservation_party_identity_key")
+  @@index([partyLeaderId], map: "reservation_party_leader_idx")
+  @@index([userId, status, createdAt])
+  @@index([departureId, travelClassId, status, expiresAt])
+  @@map("reservations")
+}
+
+model ReservationEvent {
+  id            BigInt @id @default(autoincrement())
+  reservationId String @db.Uuid
+  status        ReservationStatus
+  occurredAt    DateTime @default(now()) @db.Timestamptz(3)
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@index([reservationId, occurredAt])
+  @@map("reservation_events")
 }

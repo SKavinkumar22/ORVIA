@@ -47,8 +47,8 @@ function DepartureSchedule({ base, chosen, select }: { base: string; chosen?: st
           <p>{localDate(row.departureAt)} · your local time</p>
           <p>Arrival <time dateTime={row.arrivalAt}>{utcDate(row.arrivalAt)}</time></p>
           <p>{displayDuration(row.durationMinutes)} · {row.available ? 'Simulated spaces available' : row.status === 'CANCELLED' ? 'Cancelled' : 'Unavailable'}</p>
-          {row.available && <button className="od-button de-button" type="button" aria-pressed={chosen === row.id}
-            onClick={() => select(row.id)}>Choose {utcDate(row.departureAt)}</button>}
+          <label className="od-button de-button"><input type="radio" name="schedule" disabled={!row.available}
+            checked={chosen === row.id} onChange={() => select(row.id)} />Choose {utcDate(row.departureAt)}</label>
         </article>)}
       </div> : <p role="status">No departures match these dates.</p>}
       <CatalogPagination {...state.data} select={setPage} />
@@ -69,9 +69,8 @@ function ClassCard({ travelClass, currency, active, select }: {
         ['Hospitality', travelClass.hospitality], ['Concierge', travelClass.concierge], ['Storage', travelClass.storage],
       ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
-    {travelClass.available > 0 && <button type="button" className="od-button de-button" aria-pressed={active} onClick={select}>
-      Choose {travelClass.name}
-    </button>}
+    <label className="od-button de-button"><input type="radio" name="fare" disabled={!travelClass.available}
+      checked={active} onChange={select} />Choose {travelClass.name}</label>
   </article>
 }
 
@@ -97,8 +96,10 @@ function JourneySummary({ mission, departure, travelClass, handoff, reservation 
       <h4>Simulated eligibility requirements</h4>
       <ul>{[...mission.requirements, ...departure.requirements].map((item, index) => <li key={`${item.code}-${index}`}>{item.detail}</li>)}</ul>
     </div>}
-    <p>ORVIA is a fictional travel simulation. This itinerary and its prices are illustrative. Reservations and seat selection are planned for Phase 6.</p>
-    {!reservation && <button type="button" className="od-button od-primary de-button" onClick={handoff}>Continue to reservation preview</button>}
+    <p>ORVIA is a fictional travel simulation. This itinerary and its prices are illustrative.</p>
+    {!reservation && <button type="button" className="od-button od-primary de-button" onClick={handoff}>
+      Continue to reservation preview
+    </button>}
   </section>
 }
 
@@ -167,6 +168,7 @@ export default function MissionPlanner({ destination, name, close }: { destinati
   function update(next: Choice) {
     const query = new URLSearchParams(params)
     query.delete('stage')
+    query.delete('hold')
     for (const key of choiceKeys) {
       const value = next[key]
       if (value) query.set(key, value)
@@ -201,8 +203,8 @@ export default function MissionPlanner({ destination, name, close }: { destinati
         <div className="mc-assignment"><SpacecraftThumbnail slug={item.spacecraft.slug} /><p>{item.spacecraft.name} · {item.status === 'SIMULATION' ? 'Simulation' : 'Concept only'}</p></div>
         {item.nextDeparture ? <p>{displayDuration(item.nextDeparture.durationMinutes)} · from {money(item.nextDeparture.startingPrice.priceMinor, item.nextDeparture.startingPrice.currency)}<br />
           Next simulated departure {utcDate(item.nextDeparture.departureAt)}</p> : <p>No selectable departures.</p>}
-        <button type="button" className="od-button de-button" aria-pressed={choice.mission === item.slug}
-          onClick={() => update({ mission: item.slug })}>Explore {item.name}</button>
+        <label className="od-button de-button"><input type="radio" name="route" checked={choice.mission === item.slug}
+          onChange={() => update({ mission: item.slug })} />Explore {item.name}</label>
       </article>)}</div> : <p role="status">No matching missions are published for this destination.</p>}
       <CatalogPagination {...state.data} select={setPage} />
     </> : <CatalogMessage status={state.status} reason={state.status === 'error' ? state.reason : undefined} retry={retry} label="missions" />)}

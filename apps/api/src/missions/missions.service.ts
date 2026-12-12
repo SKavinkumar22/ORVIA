@@ -86,6 +86,21 @@ const direction = (sort: string) =>
   sort.startsWith('-') ? ('desc' as const) : ('asc' as const);
 const readSnapshot = { isolationLevel: 'RepeatableRead' } as const;
 
+function occupiedCount(now: Date) {
+  return process.env.ORVIA_RESERVATIONS_ENABLED === 'true' ? {
+    select: { reservations: { where: { cancelledAt: null, OR: [
+      { status: 'CONFIRMED' as const }, { status: 'HELD' as const, expiresAt: { gt: now } },
+    ] } } },
+  } : undefined;
+}
+
+function departureAvailability(now: Date) {
+  return { ...departure, inventory: {
+    ...departure.inventory,
+    select: { ...departure.inventory.select, _count: occupiedCount(now) },
+  } } satisfies Prisma.MissionDepartureSelect;
+}
+
 @Injectable()
 export class MissionsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -132,6 +147,7 @@ export class MissionsService {
   }
 
   async list(query: MissionQuery, includeHidden = false) {
+    const now = new Date();
     const matchingClass = query.travelClass
       ? {
           inventory: {
@@ -182,13 +198,12 @@ export class MissionsService {
                 departureAt: {
                   ...departureAt,
                   gte: new Date(
-                    Math.max(Date.now(), departureAt.gte?.getTime() ?? 0),
+                    Math.max(now.getTime(), departureAt.gte?.getTime() ?? 0),
                   ),
                 },
                 inventory: { some: priceOptions },
               },
               orderBy: { departureAt: 'asc' },
-              take: 1,
               select: {
                 id: true,
                 departureAt: true,
@@ -197,8 +212,7 @@ export class MissionsService {
                 inventory: {
                   where: priceOptions,
                   orderBy: { priceMinor: 'asc' },
-                  take: 1,
-                  select: { priceMinor: true },
+                  select: { priceMinor: true, capacity: true, _count: occupiedCount(now) },
                 },
               },
             },
@@ -212,7 +226,10 @@ export class MissionsService {
       const next =
         item.status === 'SIMULATION' &&
         (!query.departureStatus || query.departureStatus === 'SCHEDULED')
-          ? departures[0]
+          ? departures.flatMap(row => {
+              const price = row.inventory.find(entry => entry.capacity > (entry._count?.reservations ?? 0));
+              return price ? [{ ...row, price }] : [];
+            })[0]
           : undefined;
       return {
         ...item,
@@ -223,7 +240,7 @@ export class MissionsService {
               durationMinutes: next.durationMinutes,
               startingPrice: {
                 currency: next.currency,
-                priceMinor: next.inventory[0].priceMinor.toString(),
+                priceMinor: next.price.priceMinor.toString(),
               },
             }
           : null,
@@ -245,6 +262,7 @@ export class MissionsService {
   }
 
   async departures(slug: string, query: DeparturesQuery) {
+    const checkedAt = new Date();
     const where: Prisma.MissionDepartureWhereInput = {
       id: query.departureId,
       mission: { slug, status: { not: 'ARCHIVED' }, destination: { passengerVisible: true } },
@@ -261,25 +279,25 @@ export class MissionsService {
           where,
           ...pagination(query),
           orderBy: [{ departureAt: direction(query.sort) }, { id: 'asc' }],
-          select: departure,
+          select: departureAvailability(checkedAt),
         }),
         this.prisma.missionDeparture.count({ where }),
       ],
       readSnapshot,
     );
     if (!parent) throw new NotFoundException('Mission not found.');
-    const now = Date.now();
+    const now = checkedAt.getTime();
     const items = rows.map(({ inventory, ...row }) => {
       const open =
         parent.status === 'SIMULATION' &&
         row.status === 'SCHEDULED' &&
         row.departureAt.getTime() > now;
       const classes = inventory.map(
-        ({ missionClass, capacity, priceMinor }) => ({
+        ({ missionClass, capacity, priceMinor, _count }) => ({
           ...missionClass.travelClass,
           accommodation: missionClass.accommodation,
           capacity,
-          available: open ? capacity : 0,
+          available: open ? capacity - (_count?.reservations ?? 0) : 0,
           priceMinor: priceMinor.toString(),
         }),
       );
@@ -293,6 +311,7 @@ export class MissionsService {
   }
 
   async classes(slug: string, departureId?: string) {
+    const now = new Date();
     const item = await this.prisma.mission.findUnique({
       where: { slug, status: { not: 'ARCHIVED' }, destination: { passengerVisible: true } },
       select: {
@@ -304,7 +323,7 @@ export class MissionsService {
         departures: {
           where: { id: departureId },
           take: departureId ? 1 : 0,
-          select: departure,
+          select: departureAvailability(now),
         },
       },
     });
@@ -320,14 +339,14 @@ export class MissionsService {
     const open =
       item.status === 'SIMULATION' &&
       row.status === 'SCHEDULED' &&
-      row.departureAt.getTime() > Date.now();
+      row.departureAt > now;
     return row.inventory.map((entry) => ({
       ...entry.missionClass.travelClass,
       accommodation: entry.missionClass.accommodation,
       currency: row.currency,
       priceMinor: entry.priceMinor.toString(),
       capacity: entry.capacity,
-      available: open ? entry.capacity : 0,
+      available: open ? entry.capacity - (entry._count?.reservations ?? 0) : 0,
     }));
   }
 

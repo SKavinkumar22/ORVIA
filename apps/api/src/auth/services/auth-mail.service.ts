@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { isIP } from 'node:net';
 import nodemailer from 'nodemailer';
 
 @Injectable()
 export class AuthMailService {
+  private readonly logger = new Logger(AuthMailService.name);
   async send(
     email: string,
     purpose: 'verify' | 'reset',
@@ -38,8 +40,11 @@ export class AuthMailService {
       frontendUrl,
     );
 
-    if (!development && url.protocol !== 'https:') {
-      throw new Error('HTTPS frontend URL required.');
+    const frontendHost = url.hostname.replace(/\.$/, '');
+    if (!development && (url.protocol !== 'https:' || !frontendHost.includes('.')
+      || isIP(frontendHost) !== 0 || frontendHost.endsWith('.localhost')
+      || frontendHost.endsWith('.local') || url.username || url.password)) {
+      throw new Error('Public HTTPS frontend URL required.');
     }
 
     url.hash = new URLSearchParams({ token }).toString();
@@ -93,6 +98,9 @@ export class AuthMailService {
           'ORVIA is a fictional travel simulation platform.',
         ].join('\n'),
       });
+    } catch {
+      this.logger.warn('Account email delivery failed. Check the configured SMTP provider.');
+      throw new Error('Account email delivery failed.');
     } finally {
       transport.close();
     }

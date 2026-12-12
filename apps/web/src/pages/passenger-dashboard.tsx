@@ -1,10 +1,14 @@
 import { PassengerProfileEditor } from '@/components/passenger/passenger-profile-editor'
 import DestinationExplorer from '@/components/destinations/destination-explorer'
 import SpacecraftCatalog from '@/components/destinations/spacecraft-catalog'
+import { MyJourneys, UpcomingReservationCount } from '@/components/reservations/reservation-experience'
+import { reservationsEnabled } from '@/components/reservations/reservation-data'
+import ReservationWorkspace from '@/components/reservations/reservation-workspace'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import {
+  CalendarX,
   LayoutDashboard,
   UserRound,
   Globe,
@@ -51,6 +55,7 @@ const navigation = [
   { id: 'destinations', label: 'Destinations', icon: Globe },
   { id: 'fleet', label: 'Spacecraft fleet', icon: Rocket },
   { id: 'journeys', label: 'My journeys', icon: Rocket },
+  { id: 'cancellation', label: 'Cancellation', icon: CalendarX },
   { id: 'commerce', label: 'Space commerce', icon: ShoppingBag },
   { id: 'training', label: 'Training', icon: Activity },
   { id: 'billing', label: 'Billing', icon: Wallet },
@@ -61,7 +66,7 @@ const navigation = [
 
 type Panel = typeof navigation[number]['id']
 const navigationGroups: { label: string; items: Panel[] }[] = [
-  { label: 'Explore', items: ['overview', 'destinations', 'fleet', 'journeys'] },
+  { label: 'Explore', items: ['overview', 'destinations', 'fleet', 'journeys', 'cancellation'] },
   { label: 'Services', items: ['commerce', 'training', 'billing'] },
   { label: 'Account', items: ['profile', 'security', 'settings', 'notifications'] },
 ]
@@ -140,8 +145,10 @@ export default function PassengerDashboard() {
   }, [navigate])
 
   function selectPanel(next: Panel) {
-    if (next !== panel) {
+    if (next !== panel || searchParams.has('ticket')) {
       const params = new URLSearchParams(searchParams)
+      params.delete('ticket')
+      params.delete('reference')
       params.set('panel', next)
       setSearchParams(params)
       window.scrollTo({ top: 0, behavior: 'instant' })
@@ -200,6 +207,11 @@ export default function PassengerDashboard() {
   }
 
   const { profile, completion } = data
+
+  if (reservationsEnabled && (searchParams.get('panel') === 'reservation' ||
+    (panel === 'destinations' && searchParams.get('stage') === 'reservation'))) {
+    return <ReservationWorkspace profile={profile} />
+  }
 
   const initials = (
     profile.firstName.charAt(0) +
@@ -391,8 +403,9 @@ export default function PassengerDashboard() {
           <article className="od-stat">
             <Rocket aria-hidden="true" />
             <p>Upcoming journeys</p>
-            <strong>Coming soon</strong>
-            <span>Mission module in development</span>
+            {reservationsEnabled && <Link to="/dashboard?panel=cancellation">Manage cancellation</Link>}
+            {reservationsEnabled ? <UpcomingReservationCount /> : <><strong>Coming soon</strong>
+              <span>Mission module in development</span></>}
           </article>
 
           <article className="od-stat">
@@ -530,6 +543,8 @@ export default function PassengerDashboard() {
     }
 
     if (panel === 'fleet') return <SpacecraftCatalog />
+    if ((panel === 'journeys' || panel === 'cancellation') && reservationsEnabled) return <MyJourneys key={panel} passengerId={profile.id}
+      passengerName={profile.firstName + ' ' + profile.lastName} />
 
     return (
       <section className="od-panel od-coming-soon">

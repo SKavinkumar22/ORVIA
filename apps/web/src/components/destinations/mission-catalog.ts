@@ -45,11 +45,12 @@ function catalogFailure(error: unknown): CatalogFailure {
   return 'response'
 }
 
-export function useCatalog<T>(path: string) {
+export function useCatalog<T>(path: string | null) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ key: string; state: Load<T> }>()
   const key = path + ':' + attempt
   useEffect(() => {
+    if (!path) return
     const controller = new AbortController()
     readPublic<T>(path, controller.signal).then(
       data => { if (!controller.signal.aborted) setResult({ key, state: { status: 'ready', data } }) },

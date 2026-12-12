@@ -7,6 +7,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { DestinationsModule } from './destinations/destinations.module.js';
 import { MissionsModule } from './missions/missions.module.js';
+import { ReservationsModule } from './reservations/reservation.module.js';
 
 @Module({
   imports: [PassengerModule,
@@ -15,6 +16,7 @@ import { MissionsModule } from './missions/missions.module.js';
     AuthModule,
     DestinationsModule,
     MissionsModule,
+    ReservationsModule,
   ],
 
   controllers: [AppController],

@@ -117,3 +117,21 @@ The original cinematic Earth, Moon, Mars, Saturn and Europa WebPs remain the mai
 | Europa colour maps | USGS Astrogeology [Galileo/Voyager cylindrical WMS](https://astrowebmaps.wr.usgs.gov/) and [SSI global mosaic](https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m), NASA/JPL data | Exported the global 2:1 WMS mosaic and encoded 1K and 2K variants. |
 
 Astronomical periods and tilts use the [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/index.html), [Moon Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html) and [NASA Europa reference](https://science.nasa.gov/jupiter/jupiter-moons/europa/europa-facts/). The viewer uses illustrative initial phases, compressed spacing and radii, and separate cinematic camera timing.
+
+## Phase 6 cabin imagery
+
+The owner supplied and approved five AI-generated illustrations for the simulator. They depict cabin concepts. The reservation interface takes accommodation and facility descriptions from the database. Public distribution rights remain subject to release review.
+
+The 1672 × 941 PNG originals were decoded and retained locally. The interface requests 420, 1120 and 1672 px WebP derivatives. The fifteen derivatives total 1,843,886 bytes.
+
+| Original | SHA-256 |
+| --- | --- |
+| `explorer-class.png` | `d342c5c4b321688fe3791f46b34b0cb3eaa49c2388f9db2a66d90d88eb4185ab` |
+| `business-orbital.png` | `6884996e2c5375ce777131bccddbfe71cba88dbfb8d7139e34c003617598cf93` |
+| `first-class.png` | `b7d41578c5fee22edf9fd8085c90a7c700095bf89532237ee85c6b41c251f555` |
+| `elite-suite.png` | `5b390084e28a6ad3d2e614ee3f2292c72f79db426474d3244f28ac791faaa29e` |
+| `sovereign-suite.png` | `5c63f49be320596cc64346cc4f443ce12ebdffa15e02c9f089e9b51f59dfee37` |
+
+## Itinerary fonts
+
+The downloadable itinerary uses DejaVu Sans regular and bold from dejavu-fonts-ttf 2.37.3. The web build supplies both fonts locally. See public/fonts/DejaVu-LICENSE.txt for redistribution terms.

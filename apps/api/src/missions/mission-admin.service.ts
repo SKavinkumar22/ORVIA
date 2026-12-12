@@ -55,7 +55,7 @@ export class MissionAdminService {
       'SPACECRAFT_SAVED',
       slug,
       {
-        ...dto,
+        ...fields,
         specifications: [...specifications],
         facilities: [...facilities],
       } as unknown as Prisma.InputJsonValue,
@@ -79,11 +79,13 @@ export class MissionAdminService {
   }
 
   travelClass(actor: string, slug: string, dto: TravelClassDto) {
-    return this.audit(actor, 'TRAVEL_CLASS_SAVED', slug, { ...dto }, (tx) =>
+    const { name, rank, accommodation, privacy, observation, hospitality, concierge, storage } = dto;
+    const fields = { name, rank, accommodation, privacy, observation, hospitality, concierge, storage };
+    return this.audit(actor, 'TRAVEL_CLASS_SAVED', slug, fields, (tx) =>
       tx.travelClass.upsert({
         where: { slug },
-        create: { slug, ...dto },
-        update: { ...dto },
+        create: { slug, ...fields },
+        update: fields,
         select: { slug: true },
       }),
     );
@@ -123,8 +125,9 @@ export class MissionAdminService {
           destinationId: destination.id,
           spacecraftId: spacecraft.id,
         };
-        const itinerary = dto.itinerary.map((stop, index) => ({
-          ...stop,
+        const itinerary = dto.itinerary.map(({ title, detail }, index) => ({
+          title,
+          detail,
           position: index + 1,
         }));
         const saved = await tx.mission.upsert({

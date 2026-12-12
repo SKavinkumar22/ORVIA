@@ -20,6 +20,11 @@ async function bootstrap() {
   }
 
   const isProduction = process.env.NODE_ENV === 'production';
+  const mailMode = process.env.ORVIA_SMTP_MODE;
+  Logger.log(
+    `SMTP mode: ${mailMode === 'mailpit' || mailMode === 'brevo' ? mailMode : isProduction ? 'configured provider' : 'development defaults or environment'}`,
+    'Mail',
+  );
 
   const allowedOrigins = (
     process.env.CORS_ORIGINS ??

@@ -7,6 +7,7 @@ import { categories, duration, number, type Destination } from './destination'
 import { destinationArtwork, isScientificArtwork } from './destination-artwork'
 import { localDate, money, useCatalog, type MissionCard, type Page } from './mission-catalog'
 import MissionPlanner from './mission-planner'
+import { reservationParams, reservationsEnabled } from '@/components/reservations/reservation-data'
 import { CatalogSelector, CinematicHero, ComparisonPanel, FilterChips, MetricGrid, PassengerHeader, PremiumSearch } from '@/components/passenger/premium-catalog'
 import { CatalogMessage, SpacecraftThumbnail } from './spacecraft-catalog'
 import './destination-explorer.css'
@@ -130,7 +131,7 @@ export default function DestinationExplorer() {
   function choose(slug: string, planner = false) {
     const next = new URLSearchParams(params)
     if (slug !== params.get('world') || !planner) {
-      for (const key of ['destination', 'mission', 'departure', 'travelClass', 'stage']) next.delete(key)
+      for (const key of ['destination', 'mission', 'departure', 'travelClass', 'stage', 'hold']) next.delete(key)
     }
     next.set('world', slug)
     if (planner) next.set('destination', slug)
@@ -167,7 +168,8 @@ export default function DestinationExplorer() {
             <p>{selected.description}</p>
             <div className="dx-actions">
               <button ref={explore} className="dx-primary" type="button" onClick={() => {
-                if (plan?.slug === selected.slug) document.getElementById('mc-title')?.focus()
+                if (reservationsEnabled) setParams(reservationParams(selected.slug))
+                else if (plan?.slug === selected.slug) document.getElementById('mc-title')?.focus()
                 else choose(selected.slug, true)
               }}>Explore missions <ArrowRight size={16} aria-hidden="true" /></button>
               <button className="dx-chip" type="button" aria-pressed={comparison.includes(selected.slug)}
@@ -188,7 +190,7 @@ export default function DestinationExplorer() {
         setScience(false)
         requestAnimationFrame(() => scienceButton.current?.focus())
       }} />}
-      {plan && <MissionPlanner key={plan.slug} destination={plan.slug} name={plan.name} close={() => {
+      {plan && !reservationsEnabled && <MissionPlanner key={plan.slug} destination={plan.slug} name={plan.name} close={() => {
         choose(plan.slug)
         explore.current?.focus()
       }} />}

@@ -42,7 +42,50 @@ The seed inserts nine destinations by slug and preserves existing catalog entrie
 | `POST /api/destinations` | Verified administrator with a bearer token and allowed request origin. Creates a validated record and rejects duplicate slugs. |
 | `PATCH /api/destinations/:slug` | Same administrator requirements. Updates the status and featured flag. |
 
-Planet distance values are Sun-centred reference orbital distances. The Moon uses a rounded mean distance from Earth. Earth Orbit uses an illustrative altitude. None of these values is a live distance, route length, or flight estimate. Journey durations and experience concepts are fictional. The explorer uses an illustrative 3D model and keeps the destination list available when WebGL is disabled.
+Planet distance values are Sun-centred reference orbital distances. The Moon uses a rounded mean distance from Earth. Earth Orbit uses an illustrative altitude. These measurements describe astronomical references, and journey durations and experiences describe the fictional simulation. The Explorer distinguishes cinematic 2D imagery from credited scientific references.
+
+### ORVIA mission and fleet catalog
+
+Migration `20261211110000_passenger_catalog` introduced indexed public catalog visibility and Europa's scientific reference. After the initial exploration rollout, migration `20261212100000_passenger_destination_selection` limits passenger discovery to Earth Orbit, Moon, Mars, Saturn and Europa while preserving the ten-record catalog. Visibility is independent of mission status and inventory. The mission seed includes the Europa Ice-Shell Flyby with an unavailable concept departure. Verified administrators can inspect the complete catalog through `GET /api/destinations/admin/catalog` or `GET /api/destinations/admin/catalog/:slug` and the complete mission list through `GET /api/admin/missions`.
+
+Migration `20261211100000_mission_catalog` adds a catalog for the fictional simulator. Destinations link to missions, each mission defines an assigned spacecraft and compatible classes, and each departure records UTC times and a per-class inventory and price. Spacecraft specifications, facilities, itinerary stops and mission and departure eligibility are separate records. Composite foreign keys enforce spacecraft assignment, capacity, and class compatibility. A PostgreSQL trigger updates each departure's allocated capacity atomically when class allocations change. The migration preserves the existing destination and passenger records.
+
+Run the following from `apps/api` once the target database is explicitly approved. Configure `DATABASE_URL` and `SHADOW_DATABASE_URL` for Prisma and provide `DATABASE_URL` in the shell for seed processes. Use a separate database for testing.
+
+```powershell
+pnpm.cmd exec prisma validate --config prisma7.config.ts
+pnpm.cmd exec prisma migrate deploy --config prisma7.config.ts
+pnpm.cmd exec prisma generate --config prisma7.config.ts
+node prisma/seed-destinations.mjs
+node prisma/seed-missions.mjs
+```
+
+An already populated destination catalog can skip the destination seed. With Europa, the mission seed produces five spacecraft, five classes, ten missions, 14 departures and 46 class allocations. It preserves records on repeat runs. The dates are fixed 2027 demonstration fixtures. The API treats past departures as unavailable. Restart the application after generating the production client when the service owner approves the restart.
+
+| Public read | Parameters and response |
+| --- | --- |
+| `GET /api/spacecraft` | `q`, `page`, `limit`, `sort=name\|-name` |
+| `GET /api/spacecraft/:slug` | Specifications, facilities and mission compatibility |
+| `GET /api/missions` | `q`, `destination`, `spacecraft`, `travelClass`, `status`, `departureStatus`, inclusive UTC dates `from` and `to`, `page`, `limit`, `sort=name\|-name` |
+| `GET /api/missions/:slug` | Mission, destination, spacecraft and eligibility |
+| `GET /api/missions/:slug/departures` | `from`, `to`, `status`, `departureId`, `page`, `limit`, `sort=date\|-date`; includes class inventory and simulated prices |
+| `GET /api/missions/:slug/classes` | Mission compatibility, or pricing and availability for an optional `departureId` |
+| `GET /api/missions/:slug/itinerary` | Ordered mission itinerary |
+| `GET /api/travel-classes` | `q`, `page`, `limit`, `sort=name\|-name` |
+
+List limits default to 20 and allow up to 50. Prices use decimal strings representing integer ISO currency minor units. The mission list starting price applies to the earliest matching selectable departure and its currency. Availability reflects allocated simulator capacity. Archived missions are hidden from public reads.
+
+Verified administrators with bearer authentication and an allowed origin can use `PUT /api/admin/spacecraft/:slug`, `PUT /api/admin/travel-classes/:slug`, `PUT /api/admin/missions/:slug`, `POST /api/admin/missions/:slug/departures`, and `PUT /api/admin/missions/:slug/departures/:departureId`. PUT accepts a complete representation. Each successful mutation and its catalog payload commit in the same transaction as an actor-attributed audit row. Fleet capacity changes can conflict with assigned departures. Administrators can cancel a departure or archive a mission.
+
+The `(departureId, travelClassId)` inventory key is the integration point for simulated reservations. Phase 6 adds accommodation holds and confirmation using the existing class allocations. See the [reservation API and activation notes](../../docs/ORVIA-RESERVATIONS.md).
+
+### Windows mail startup profiles
+
+From the repository root, use `pnpm run dev:mailpit` for loopback SMTP on port 1025 and view messages on the local dashboard at port 8025. Use Mailpit or mocks for automated tests.
+
+Use `pnpm run dev:brevo` for Brevo on port 587 with STARTTLS. The launcher reads the existing sender from the ignored `apps/api/.env.brevo.local` profile and the SMTP credentials from the existing DPAPI-protected `%LOCALAPPDATA%\ORVIA\brevo-smtp-credential.xml` under the Windows account that saved it. It passes credentials to the backend process environment. Set `FRONTEND_URL` in `.env.brevo.local` to persist the intended public HTTPS origin for recipients outside the local development machine.
+
+Append `-CheckProfile` to validate local settings without a network connection or `-Diagnose` to verify the SMTP handshake without sending mail. Production uses server-injected SMTP settings and a public HTTPS `FRONTEND_URL`. Supply `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and provider credentials `SMTP_USER` and `SMTP_PASSWORD` through your secret configuration. Never use the Brevo profile in automated tests.
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { reservationParams, reservationsEnabled } from '@/components/reservations/reservation-data'
 import { readPublic } from '@/lib/auth'
 import { CatalogSelector, CinematicHero, ComparisonPanel, FilterChips, MetricGrid, PassengerHeader, PremiumSearch } from '@/components/passenger/premium-catalog'
 import { ArrowRight, Armchair, Antenna, BatteryCharging, Flame, HeartPulse, Orbit, Rocket, Shield, Users, UserRound } from 'lucide-react'
@@ -128,8 +129,8 @@ function MissionLinks({ missions }: { missions: MissionCard[] }) {
   const [params] = useSearchParams()
   return <ul className="dx-fleet-missions">
     {missions.map(mission => {
-      const next = new URLSearchParams(params)
-      next.set('panel', 'destinations')
+      const next = reservationsEnabled ? reservationParams(mission.destination.slug, mission.slug) : new URLSearchParams(params)
+      if (!reservationsEnabled) next.set('panel', 'destinations')
       next.set('destination', mission.destination.slug)
       next.set('world', mission.destination.slug)
       next.set('mission', mission.slug)
