@@ -43,7 +43,7 @@ Enable `ORVIA_RESERVATIONS_ENABLED=true` for the API and `VITE_RESERVATIONS_ENAB
 
 ## Digital pass and travel itinerary
 
-My Journeys retains the dark digital pass with a destination horizon, compact route and platinum stub. The download and print actions use a separate white A4 portrait itinerary. The browser loads the exporter on demand, using only the authorized reservation detail and its ordered travelers. Individual actions pass one selected traveler. The combined action passes all travelers in order, one per page. There is no new endpoint, migration, external rendering service or persistent server copy.
+My Journeys displays a platinum digital pass with a three-dot route connector and deep violet passenger stub. The download and print actions use a separate white A4 portrait itinerary. The browser loads the exporter on demand, using only the authorized reservation detail and its ordered travelers. Individual actions pass one selected traveler. The combined action passes all travelers in order, one per page. There is no new endpoint, migration, external rendering service or persistent server copy.
 
 The renderer in `ticket-pdf.ts` computes row heights from font measurements and wraps long names and unbroken labels. It draws vector rules, light gray headings and searchable text through pdf-lib with subsetted DejaVu Sans via @pdf-lib/fontkit. Browser printing uses the same coordinates and font files in a temporary print-only element. Text is inserted as text nodes. The browser removes the print element after printing and revokes download object URLs after one minute.
 

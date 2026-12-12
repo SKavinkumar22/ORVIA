@@ -139,16 +139,24 @@ for (const screen of [{name:'desktop',width:1440,height:940}, {name:'tablet',wid
     const ticket = page.locator('.ot-view .ot-ticket')
     await expect(ticket).toContainText('SIMULATION ONLY — NOT VALID FOR BOARDING')
     await expect(ticket).toContainText(receipt.reference)
-    await expect.poll(() => ticket.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
     await expect(ticket.locator('.ot-route i')).toHaveCount(3)
     await expect(ticket.locator('.ot-route img, .ot-route svg')).toHaveCount(0)
-    await expect(ticket.locator('.ot-horizon img')).toHaveCount(1)
+    await expect(ticket.locator('img, .ot-horizon')).toHaveCount(0)
     await expect(ticket.locator('.ot-head b')).toHaveCSS('font-family',/Project Space/)
     await expect(ticket.locator('.ot-stub dd').first()).toHaveCSS('font-family',/Inter/)
-    await expect(ticket.locator('.ot-route strong').first()).toHaveCSS('font-family',/Project Space/)
+    for (const route of await ticket.locator('.ot-route strong').all()) {
+      await expect(route).toHaveCSS('font-family','ui-monospace, monospace')
+      await expect(route).toHaveCSS('font-weight','600')
+      await expect(route).toHaveCSS('text-transform','uppercase')
+      expect(await route.evaluate(el => {
+        const style = getComputedStyle(el)
+        return parseFloat(style.letterSpacing) / parseFloat(style.fontSize)
+      })).toBeCloseTo(.17)
+    }
     await audit(page)
     for(const width of [320,390,768,1024,1366,1920]){
       await page.setViewportSize({width,height:screen.height})
+      if (width === 1366 && screen.name === 'desktop') await capture(page,'laptop-ticket')
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
       expect(await ticket.evaluate(el=>[el,...el.querySelectorAll('dd, strong')].every(x=>x.scrollWidth<=x.clientWidth+1))).toBe(true)
     }
@@ -223,10 +231,10 @@ test('single accommodation radio and release from Cancellation', async ({page, r
   await page.setViewportSize({width:1440,height:940})
   await signIn(request,page)
   await showMission(page,'earth-orbit')
-  await page.locator('.rw-mission').first().click()
+  await page.getByRole('radio',{name:/Select mission/}).click()
   await expect(page.getByRole('radio',{name:/Select mission/})).toBeChecked()
   await page.getByRole('button',{name:'Continue to departure'}).click()
-  await page.locator('.rw-option').first().click()
+  await page.getByRole('radio',{name:/classes available/,disabled:false}).first().click()
   await page.getByRole('button',{name:'Continue to cabin'}).click()
   await page.getByRole('radio',{name:/Explorer Class/}).press('Space')
   await page.getByRole('button',{name:'Continue to accommodation'}).click()
@@ -280,7 +288,6 @@ test('planetary single tickets and concept restriction', async ({ page, request 
     await expect(page.getByRole('button',{name:'Download all tickets'})).toHaveCount(0)
     for (const width of [1440,390,320]) {
       await page.setViewportSize({width,height:width===1440?940:844})
-      await expect.poll(()=>ticket.locator('img').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0)
       expect(await ticket.evaluate(el=>[el,...el.querySelectorAll('dd, strong')].every(x=>x.scrollWidth<=x.clientWidth+1))).toBe(true)
       if(width!==320) await capture(page,destination+'-single-'+width)
     }
@@ -306,7 +313,6 @@ test('planetary single tickets and concept restriction', async ({ page, request 
         const document = await pending
         if(process.env.ORVIA_PARTY_SCREENSHOTS) await document.saveAs(join(process.env.ORVIA_PARTY_SCREENSHOTS,'europa-concept.pdf'))
       }
-      await expect.poll(()=>ticket.locator('img').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0)
       for(const width of [390,1440]){
         await page.setViewportSize({width,height:940})
         await capture(page,'europa-concept-fixture-'+width)

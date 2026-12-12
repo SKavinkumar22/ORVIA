@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { Armchair, CalendarDays, CircleCheck, CircleX, Crosshair, Orbit, Sparkle, Ticket as TicketIcon, UserRound, type LucideIcon } from 'lucide-react'
-import { destinationArtwork } from '@/components/destinations/destination-artwork'
 import { money, utcDate } from '@/components/destinations/mission-catalog'
 import type { Reservation } from './reservation-data'
 import './journey-ticket.css'
@@ -22,7 +21,6 @@ function Ticket({ item, traveler }: { item: Reservation; traveler: Traveler }) {
   const cancelled = item.status === 'CANCELLED'
   const StatusIcon = cancelled ? CircleX : CircleCheck
   const departure = departureFormat.format(new Date(item.departureAt)) + ' UTC'
-  const artwork = destinationArtwork(item.destination.slug)
   const passenger = <Field icon={UserRound} label="Passenger" value={traveler.name ?? ''} />
   const assignment = <Field icon={Armchair} label={item.kind} value={traveler.accommodation} />
   const date = <Field icon={CalendarDays} label="Departure" value={departure} />
@@ -35,9 +33,9 @@ function Ticket({ item, traveler }: { item: Reservation; traveler: Traveler }) {
     <div className="ot-main">
       <div className="ot-route">
         {/* Every route in the current mission catalog departs from Earth. */}
-        <strong>EARTH</strong>
+        <strong className="eyebrow">EARTH</strong>
         <span aria-hidden="true"><i /><i /><i /></span>
-        <strong>{item.destination.name.toUpperCase()}</strong>
+        <strong className="eyebrow">{item.destination.name.toUpperCase()}</strong>
       </div>
       <dl className="ot-primary" data-long={(traveler.name?.length ?? 0) > 24}>
         {passenger}
@@ -50,9 +48,6 @@ function Ticket({ item, traveler }: { item: Reservation; traveler: Traveler }) {
         <Field icon={Sparkle} label="Travel class" value={item.travelClass.name} />
         <Field icon={TicketIcon} label="Reservation reference" value={item.reference ?? ''} />
       </dl>
-      <div className="ot-sky" aria-hidden="true">
-        {artwork && <div className="ot-horizon"><img src={artwork} alt="" /></div>}
-      </div>
     </div>
     <div className="ot-stub">
       <div className="ot-status" data-cancelled={cancelled}>

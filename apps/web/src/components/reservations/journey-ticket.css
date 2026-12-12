@@ -9,14 +9,14 @@
 .ot-person label { display:flex; align-items:center; gap:.3rem; cursor:pointer; }
 .ot-person input { accent-color:#be8cff; width:16px; height:16px; margin:0; }
 .ot-person button,.ot-person label { min-height:44px; text-decoration:underline; color:#eed6ff; font:600 .78rem var(--font-ui); }
-/* The export and the visible ticket share a 3:1 body/stub grid. */
+/* Digital ticket only. The itinerary has its own print layout. */
 .ot-preview { container-type:inline-size; min-width:0; }
 .ot-preview { scroll-margin-top:8.5rem; }
 .ot-ticket {
-  --glow:#dfacff;
+  --ink:#140b22; --paper:#faf9ff;
   position:relative; isolation:isolate; overflow:hidden; border-radius:1.2em;
   display:grid; grid-template-columns:75% 25%; grid-template-rows:auto 1fr auto;
-  background:linear-gradient(105deg,#200d40,#10091f 42%,#6723c2);
+  background:var(--paper);
   border:1px solid #cf95ff; box-shadow:0 0 1.2em #7424c331,inset 0 0 .35em #b55cff;
   font:500 1.6cqw/1.23 'Inter Variable',sans-serif; color:#fff; text-align:left;
   overflow-wrap:anywhere; print-color-adjust:exact;
@@ -26,76 +26,69 @@
 }
 .ot-head {
   grid-column:1/-1; display:grid; grid-template-columns:31% 44% 25%; align-items:center;
-  background:linear-gradient(105deg,#210a43,#0f091e 44%,#31105e 78%,#5f1aa6);
-  box-shadow:inset 0 1px 2px #f0cbff,inset 0 -2px 5px #a352ed;
+  background:var(--paper); color:var(--ink);
+  box-shadow:inset 0 -1px #9f6bcc;
 }
 .ot-head b {
   font:400 1.4em 'Project Space',sans-serif; letter-spacing:.08em;
   display:grid; place-items:center; height:2em; padding-right:1em; margin-bottom:-.24em;
-  background:linear-gradient(135deg,#0c081a 40%,#331351 76%,#b363fc);
-  transform:skewX(-32deg); border-radius:0 0 .7em; box-shadow:0 2px 4px #cf88ff;
-  border-bottom:1px solid #f8eaff; margin-left:-1em; padding-left:2em; z-index:1;
+  background:linear-gradient(105deg,#fff 32%,#f4eaff 58%,#d4a3fa 74%,#65049a 96%);
+  transform:skewX(-32deg); border-radius:0 0 1.15em; box-shadow:0 3px 9px #9323da99;
+  border-bottom:1px solid #ae32ff; margin-left:-1em; padding-left:2em; z-index:1;
 }
 .ot-head b span { transform:skewX(32deg) translateX(-18%); }
 .ot-head > span { display:flex; align-items:center; justify-content:center; gap:1.25em; font-size:.74em; }
 .ot-head > span:nth-child(2) { justify-content:flex-end; padding-right:3.1em; }
+.ot-head > span:last-child { align-self:stretch; background:linear-gradient(100deg,#271039,#682095); color:white; border-bottom:1px solid #c295e5; }
 .ot-head svg { width:1.75em; height:1.75em; }
 .ot-main {
-  display:flex; flex-direction:column; min-width:0; color:#fff; border-radius:.7em 1em 0 .6em;
-  background:radial-gradient(ellipse at 50% 115%,#251743,transparent 50%),linear-gradient(130deg,#0c0919,#060611 70%,#110921);
-  box-shadow:inset 0 0 1em #8242da26;
+  display:flex; flex-direction:column; min-width:0; color:var(--ink); padding-bottom:1em;
+  background:linear-gradient(110deg,#f1ebfb,var(--paper) 22%,#fff 62%,#f6f2fc);
 }
-.ot-route { display:grid; grid-template-columns:28% 36% 28%; justify-content:center; align-items:center;
-  width:74%; min-height:6.45em; margin:0 auto; column-gap:4%; text-align:center; }
-.ot-route strong { font:400 0.98em/1.43 'Project Space',sans-serif; letter-spacing:.055em; }
-.ot-route span { display:flex; align-items:center; justify-content:center; gap:.32em; }
+.ot-route { display:grid; grid-template-columns:32% 32% 32%; justify-content:center; align-items:center;
+  width:82%; min-height:5.8em; margin:auto; column-gap:2%; text-align:center; padding-block:.55em; }
+.ot-route .eyebrow { font-size:1.48em; color:#210f32; text-wrap:balance; }
+.ot-route span { display:flex; align-items:center; justify-content:center; gap:.32em;
+  background:radial-gradient(ellipse 1.05em .55em at center,#69079a 72%,transparent 100%);
+  min-height:1.25em; }
 .ot-route span::before,.ot-route span::after,.ot-ticket footer::before,.ot-ticket footer::after {
-  content:""; height:1px; background:linear-gradient(90deg,#69328d,#f3ceff,#713891); flex:1;
+  content:""; height:1px; background:linear-gradient(90deg,#ad56df,#510474,#ad56df); flex:1;
 }
-.ot-route span::before { margin-right:.45em; }
-.ot-route span::after { margin-left:.45em; }
-.ot-route i { height:.24em; width:.24em; border-radius:50%; background:white; box-shadow:0 0 .32em .12em #9d40ff; }
+.ot-route span::before { margin-right:.65em; }
+.ot-route span::after { margin-left:.65em; }
+.ot-route i { height:.24em; width:.24em; border-radius:50%; background:white; box-shadow:0 0 .36em .12em #b04aea; }
 .ot-ticket dl { display:grid; align-items:center; margin:0 1.2em; padding:0; }
-.ot-ticket .ot-primary { grid-template-columns:30% 30% 24% 16%; padding:.85em 0; border-top:1px solid #58416b; }
-.ot-ticket .ot-secondary { grid-template-columns:33% 25% 42%; padding:.55em 0; border:1px solid #975abd; border-radius:.65em; background:linear-gradient(120deg,#24103491,#0b0914,#1c102b); }
+.ot-ticket .ot-primary { grid-template-columns:30% 30% 24% 16%; padding:.85em 0; border-top:1px solid #dbd0ea; }
+.ot-ticket .ot-secondary { grid-template-columns:33% 25% 42%; padding:.55em 0; border:1px solid #975abd; border-radius:.65em; background:transparent; }
 .ot-field { position:relative; min-width:0; padding:.08em .25em .08em 3.4em; }
-.ot-main .ot-field + .ot-field { border-left:1px solid #78618b; }
-.ot-field dt { font-size:.51em; color:#f6efff; }
-.ot-field svg { position:absolute; width:1.35em; height:1.35em; font-size:1.96em; top:50%; transform:translateY(-50%); left:1.25em; color:#ebbbff; }
+.ot-main .ot-field + .ot-field { border-left:1px solid #ab99bc; }
+.ot-field dt { font-size:.51em; color:var(--ink); }
+.ot-field svg { position:absolute; width:1.35em; height:1.35em; font-size:1.96em; top:50%; transform:translateY(-50%); left:1.25em; color:#42135f; }
 .ot-field dd { font-size:.97em; font-weight:600; margin:.22em 0 0; }
 .ot-secondary dd { font-size:.82em; }
 .ot-secondary .ot-field:last-child dd { font-size:.77em; letter-spacing:-.02em; }
-.ot-sky { position:relative; overflow:hidden; flex:1; min-height:4.25em; border-radius:0 0 0 .6em; }
-.ot-horizon {
-  position:absolute; left:-10%; width:120%; height:16em; top:1.05em; border-radius:50%; overflow:hidden;
-  border-top:2px solid #fff; box-shadow:0 -2px 4px #beb6ff,0 -5px 14px #723cff,0 -9px 32px #443cff80;
-}
-.ot-horizon img { width:128%; max-width:none; margin-left:-17%; height:25.6cqw; object-fit:cover; object-position:50% 86%; }
-.ot-horizon img[src*="Earth"] { width:168%; margin-left:-45%; object-position:50% 73%; }
-.ot-horizon img[src*="Saturn"] { width:164%; margin-left:-44%; object-position:50% 51%; }
-.ot-horizon::after { content:""; position:absolute; inset:0; border-radius:50%; box-shadow:inset 0 .28em .7em #9378ff; }
 .ot-stub {
-  display:flex; flex-direction:column; padding:.9em 1em .55em; color:#100922; border-radius:1.1em .6em .6em 0;
-  background:linear-gradient(127deg,#ebe2fa,#faf8ff 50%,#e6dcf7 50.2%,#f2ecfb 70%,#e8dff5 70.2%);
+  display:flex; flex-direction:column; padding:.9em 1em .55em; color:white; border-radius:0 0 .6em 0;
+  background:linear-gradient(145deg,#42135f,#230a36 50%,#150423);
 }
 .ot-status { display:flex; align-items:center; justify-content:center; gap:.35em; }
-.ot-status::before,.ot-status::after { content:""; width:1.25em; height:.65em; transform:skewX(-30deg); background:repeating-linear-gradient(90deg,#8942ce 0 .21em,transparent .22em .44em); }
-.ot-status strong { display:flex; align-items:center; justify-content:center; gap:.85em; flex:1; font-size:.73em; color:white; padding:.52em .35em; border-radius:1.1em .5em; background:linear-gradient(120deg,#7932c3,#260b50 35%,#481485); box-shadow:inset 0 0 .5em #b153ff; }
-.ot-status[data-cancelled=true] strong { background:#8c1539; box-shadow:none; }
-.ot-status svg { width:1.35em; height:1.35em; color:#f2dbff; }
+.ot-status::before,.ot-status::after { content:""; width:1.25em; height:.65em; transform:skewX(-30deg); background:repeating-linear-gradient(90deg,#daacef 0 .21em,transparent .22em .44em); }
+.ot-status strong { display:flex; align-items:center; justify-content:center; gap:.85em; flex:1; font-size:.73em; color:var(--ink); padding:.52em .35em; border-radius:.8em; background:var(--paper); }
+.ot-status[data-cancelled=true] strong { background:#ffdfeb; color:#800634; }
+.ot-status svg { width:1.35em; height:1.35em; color:inherit; }
 .ot-stub dl { margin:.5em 0 .2em; flex:1; grid-template-columns:minmax(0,1fr); align-items:stretch; }
-.ot-stub .ot-field { padding:.5em 0 .45em 2.25em; display:flex; flex-direction:column; justify-content:center; border-bottom:1px solid #c6badc; }
-.ot-stub svg:not(.ot-status svg) { left:.2em; color:#331151; }
-.ot-stub dt { color:#28183d; }
+.ot-stub .ot-field { padding:.5em 0 .45em 2.25em; display:flex; flex-direction:column; justify-content:center; border-bottom:1px solid #654578; }
+.ot-stub svg:not(.ot-status svg) { left:.2em; color:white; }
+.ot-stub dt { color:#f3e6ff; }
 .ot-stub dd { margin-top:.1em; font-weight:700; }
 .ot-stub .ot-field:last-child dd { font-size:.84em; }
-.ot-decoration { padding:.65em .35em 0; text-align:center; font-size:.6em; color:#413452; }
-.ot-stripes { height:4.2em; margin-bottom:.32em; background:repeating-linear-gradient(90deg,#090816 0 .38em,transparent .38em .68em,#090816 .68em .82em,transparent .82em 1.15em,#090816 1.15em 1.82em,transparent 1.82em 2.08em,#090816 2.08em 2.26em,transparent 2.26em 2.6em); }
+.ot-decoration { padding:.65em .35em 0; text-align:center; font-size:.6em; color:white; }
+.ot-stripes { height:4.2em; margin-bottom:.32em; background:repeating-linear-gradient(90deg,white 0 .38em,transparent .38em .68em,white .68em .82em,transparent .82em 1.15em,white 1.15em 1.82em,transparent 1.82em 2.08em,white 2.08em 2.26em,transparent 2.26em 2.6em); }
 .ot-perforation { position:absolute; top:0; bottom:1.9em; left:75%; border-left:2px dashed #a18ab9; }
 .ot-perforation::before,.ot-perforation::after { content:""; position:absolute; left:-.57em; width:1em; height:1em; border-radius:50%; background:#090811; border:1px solid #eadbff; }
 .ot-perforation::before { top:-.5em; }
 .ot-perforation::after { bottom:-.48em; }
-.ot-ticket footer { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:1.5em; text-align:center; font-size:.7em; min-height:2.7em; border-top:1px solid #d292ff; background:linear-gradient(100deg,#16062a,#4b1785,#190930); box-shadow:inset 0 -2px 6px #7535b6; }
+.ot-ticket footer { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:1.5em; text-align:center; font-size:.7em; min-height:2.7em; border-top:1px solid #d292ff; background:linear-gradient(100deg,#29113e,#421262,#200934); box-shadow:inset 0 -2px 9px #a253dc; }
 .ot-ticket footer::before,.ot-ticket footer::after { max-width:7em; }
 @container (max-width: 820px) {
   .ot-preview .ot-ticket { font-size:14px; grid-template-columns:70% 30%; }
@@ -103,6 +96,7 @@
   .ot-preview .ot-head > span { font-size:.65em; letter-spacing:.12em; padding:0; justify-content:center; }
   .ot-preview .ot-perforation { left:70%; }
   .ot-preview .ot-route { width:92%; min-height:5em; }
+  .ot-preview .ot-route .eyebrow { font-size:2.95cqw; }
   .ot-preview .ot-primary,.ot-preview .ot-secondary { grid-template-columns:1fr 1fr; margin:0 .6em; row-gap:.6em; }
   .ot-preview .ot-secondary .ot-field:last-child { grid-column:1/-1; }
   .ot-preview .ot-main .ot-field:nth-child(odd) { border-left:none; }
@@ -122,7 +116,7 @@
   .ot-preview .ot-head b span { transform:skewX(32deg); }
   .ot-preview .ot-head svg { display:none; }
   .ot-preview .ot-route { grid-template-columns:36% 22% 38%; column-gap:2%; }
-  .ot-preview .ot-route strong { font-size:2.45cqw; }
+  .ot-preview .ot-route .eyebrow { font-size:3.72cqw; }
   .ot-preview .ot-route span { gap:.2em; }
   .ot-preview .ot-primary,.ot-preview .ot-secondary { margin:0 .4em; }
   .ot-preview .ot-secondary { grid-template-columns:minmax(0,1fr); }
@@ -137,8 +131,6 @@
   .ot-preview .ot-status strong { font-size:2.35cqw; }
   .ot-preview .ot-ticket footer { font-size:2.28cqw; letter-spacing:.04em; }
   .ot-preview .ot-decoration { font-size:8px; }
-  .ot-preview .ot-sky { min-height:4.8em; }
-  .ot-preview .ot-horizon { height:9em; }
 }
 @media(max-width: 850px) { .ot-view .ot-people { order:2; } }
 @font-face { font-family:ItineraryRegular; src:url('dejavu-fonts-ttf/ttf/DejaVuSans.ttf'); }
