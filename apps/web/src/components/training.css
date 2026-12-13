@@ -1,0 +1,100 @@
+﻿.tr,
+.tr-switch,
+.tr label,
+.tr-summary,
+.tr-info {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tr {
+  color: #f9f5ff;
+  overflow-wrap: anywhere;
+}
+.tr h2,
+.tr h3,
+.tr p {
+  margin: 0;
+  line-height: 1.5;
+}
+.tr h2 {
+  font-size: 1.2rem;
+}
+.tr p,
+.tr label {
+  color: #d3c7e5;
+}
+.tr label {
+  gap: 0.42rem;
+  font-size: 0.9rem;
+}
+.tr select {
+  border: 1px solid #7b6296;
+  border-radius: 0.75rem;
+  background: #160f20;
+  color: white;
+  padding: 0.8rem;
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+}
+.tr nav,
+.tr-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tr button {
+  max-width: 100%;
+  white-space: normal;
+}
+.tr :focus-visible {
+  outline: 3px solid #e9d0ff;
+  outline-offset: 3px;
+}
+.tr article,
+.tr-summary {
+  border-top: 1px solid #443154;
+  padding: 1rem 0;
+}
+.tr-summary {
+  background: linear-gradient(115deg, #32194c, #120d1b);
+  padding: 1.25rem;
+  border-radius: 1rem;
+  gap: 0.6rem;
+}
+.tr progress {
+  width: 100%;
+  accent-color: #c595ff;
+}
+.tr article p {
+  margin: 0.55rem 0;
+}
+.tr-list {
+  max-height: 48vh;
+  overflow: auto;
+  padding: 0.25rem;
+}
+.tr img {
+  width: 100%;
+  border-radius: 1rem;
+  max-height: 15rem;
+  object-fit: cover;
+}
+.tr [role='alert'] {
+  color: #ffbfcc;
+}
+.tr [role='status'],
+.tr a {
+  color: #dfbaff;
+}
+@media (min-width: 850px) {
+  .tr-switch {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .tr-info:has(img) {
+    grid-template-columns: 38% 1fr;
+    align-items: center;
+  }
+}

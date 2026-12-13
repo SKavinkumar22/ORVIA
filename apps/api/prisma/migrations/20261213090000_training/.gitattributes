@@ -1,0 +1,2 @@
+# Preserve the exact SQL checksum recorded by Prisma.
+migration.sql -text whitespace=cr-at-eol

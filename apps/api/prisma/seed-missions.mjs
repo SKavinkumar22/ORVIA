@@ -141,6 +141,8 @@ try {
       }
     }
   }
+  const training = await db.query("SELECT to_regprocedure('seed_training_requirements()') IS NOT NULL AS installed");
+  if (training.rows[0].installed) await db.query('SELECT seed_training_requirements()');
   await db.query('COMMIT');
   console.log('Mission catalog seed completed.');
 } catch (error) {

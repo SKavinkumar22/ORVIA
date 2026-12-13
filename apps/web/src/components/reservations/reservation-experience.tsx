@@ -225,6 +225,8 @@ export function MyJourneys({ passengerId, passengerName }: { passengerId: string
             setConfirmation(undefined)
             setParams({ panel, ticket: item.reference ?? '' })
           }}>View ticket</button>
+            {status === 'Confirmed' && <button type="button" className="dx-chip"
+              onClick={() => setParams({panel:'training', journey:item.reference ?? ''})}>Training readiness</button>}
           {item.canCancel && item.reference && <button type="button" className="rv-text-action"
             onClick={() => setConfirmation({ key: item.reference!, item, hold: false })}>Cancel reservation</button>}
         </div>

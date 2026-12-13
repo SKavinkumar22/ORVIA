@@ -1,3 +1,4 @@
+import { TrainingModule } from './training/training.module.js';
 import { PassengerModule } from './passengers/passenger.module.js';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
@@ -17,6 +18,7 @@ import { ReservationsModule } from './reservations/reservation.module.js';
     DestinationsModule,
     MissionsModule,
     ReservationsModule,
+    TrainingModule,
   ],
 
   controllers: [AppController],

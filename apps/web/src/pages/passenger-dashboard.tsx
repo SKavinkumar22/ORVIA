@@ -1,3 +1,4 @@
+import { Training } from '@/components/training'
 import { PassengerProfileEditor } from '@/components/passenger/passenger-profile-editor'
 import DestinationExplorer from '@/components/destinations/destination-explorer'
 import SpacecraftCatalog from '@/components/destinations/spacecraft-catalog'
@@ -544,6 +545,7 @@ export default function PassengerDashboard() {
       return <DestinationExplorer />
     }
 
+    if (panel === 'training' && reservationsEnabled) return <Training key={profile.id} />
     if (panel === 'fleet') return <SpacecraftCatalog />
     if ((panel === 'journeys' || panel === 'cancellation') && reservationsEnabled) return <MyJourneys key={panel} passengerId={profile.id}
       passengerName={profile.firstName + ' ' + profile.lastName} />

@@ -107,6 +107,8 @@ enum AuthEvent {
 // ==============================
 
 model User {
+  progressEvents ProgressEvent[]
+  assessmentEvents AssessmentEvent[]
   id              String     @id @default(uuid()) @db.Uuid
   firstName       String     @db.VarChar(100)
   lastName        String     @db.VarChar(100)
@@ -296,6 +298,7 @@ model SpacecraftFacility {
 }
 
 model Mission {
+  training TrainingRequirement[]
   id            String @id @default(uuid()) @db.Uuid
   slug          String @unique @db.VarChar(80)
   name          String @db.VarChar(120)
@@ -455,6 +458,8 @@ model CabinConfiguration {
 }
 
 model Reservation {
+  bookings Enrolment[]
+  assessment DemoAssessment?
   id            String @id @default(uuid()) @db.Uuid
   userId        String @db.Uuid
   departureId   String @db.Uuid
@@ -495,4 +500,111 @@ model ReservationEvent {
 
   @@index([reservationId, occurredAt])
   @@map("reservation_events")
+}
+model Programme {
+  code String @id
+  title String
+  description String
+  minutes Int
+  level String
+  prerequisite String?
+  prior Programme? @relation("Prior", fields:[prerequisite],references:[code])
+  next Programme[] @relation("Prior")
+  requirements TrainingRequirement[]
+  sessions TrainingSession[]
+}
+
+model TrainingRequirement {
+  missionId String @db.Uuid
+  code String
+  mandatory Boolean
+  mission Mission @relation(fields:[missionId], references:[id])
+  programme Programme @relation(fields:[code],references:[code])
+  @@id([missionId,code])
+}
+
+model TrainingCentre {
+  id String @id
+  name String
+  city String
+  sessions TrainingSession[]
+}
+
+model Instructor {
+  id String @id
+  name String
+  speciality String
+  sessions TrainingSession[]
+}
+
+model TrainingSession {
+  id String @id @default(uuid()) @db.Uuid
+  code String
+  centreId String
+  instructorId String
+  starts DateTime @db.Timestamptz(3)
+  ends DateTime @db.Timestamptz(3)
+  capacity Int
+  cancelled Boolean @default(false)
+  centre TrainingCentre @relation(fields:[centreId],references:[id])
+  instructor Instructor @relation(fields:[instructorId],references:[id])
+  programme Programme @relation(fields:[code],references:[code])
+  bookings Enrolment[]
+  @@unique([code,starts])
+}
+
+enum TrainingState {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  MISSED
+  CANCELLED
+}
+
+enum DemoState {
+  NOT_STARTED
+  PENDING_REVIEW
+  DEMO_ASSESSMENT_COMPLETED
+  DEMO_FOLLOW_UP_REQUIRED
+}
+
+model Enrolment {
+  id String @id @db.Uuid
+  reservationId String @db.Uuid
+  sessionId String @db.Uuid
+  state TrainingState @default(SCHEDULED)
+  reservation Reservation @relation(fields:[reservationId],references:[id])
+  session TrainingSession @relation(fields:[sessionId],references:[id])
+  events ProgressEvent[]
+  @@index([sessionId,state])
+  @@index([reservationId,state])
+}
+
+model DemoAssessment {
+  reservationId String @id @db.Uuid
+  state DemoState
+  reservation Reservation @relation(fields:[reservationId],references:[id])
+  events AssessmentEvent[]
+}
+
+model ProgressEvent {
+  id BigInt @id @default(autoincrement())
+  enrolmentId String @db.Uuid
+  actorId String @db.Uuid
+  state TrainingState
+  at DateTime @default(now()) @db.Timestamptz(3)
+  actor User @relation(fields:[actorId],references:[id])
+  enrolment Enrolment @relation(fields:[enrolmentId],references:[id])
+  @@index([enrolmentId,at])
+}
+
+model AssessmentEvent {
+  id BigInt @id @default(autoincrement())
+  reservationId String @db.Uuid
+  actorId String @db.Uuid
+  state DemoState
+  at DateTime @default(now()) @db.Timestamptz(3)
+  actor User @relation(fields:[actorId],references:[id])
+  assessment DemoAssessment @relation(fields:[reservationId],references:[reservationId])
+  @@index([reservationId,at])
 }
