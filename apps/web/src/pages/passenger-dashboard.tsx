@@ -148,6 +148,8 @@ export default function PassengerDashboard() {
     if (next !== panel || searchParams.has('ticket')) {
       const params = new URLSearchParams(searchParams)
       params.delete('ticket')
+      params.delete('traveler')
+      if (panel === 'cancellation' && next !== panel) params.delete('section')
       params.delete('reference')
       params.set('panel', next)
       setSearchParams(params)

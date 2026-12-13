@@ -208,7 +208,21 @@ for (const screen of [{name:'desktop',width:1440,height:940}, {name:'tablet',wid
     await expect(page.getByRole('region',{name:'Cancellation history'})).toContainText(receipt.reference)
     await audit(page)
     await capture(page,screen.name+'-cancelled-history')
-    await page.getByRole('button',{name:'View journey record'}).click()
+    const history = page.getByRole('region',{name:'Cancellation history'})
+    await expect(history).toContainText('Cancelled on')
+    await expect(history).toContainText('Lee Morgan')
+    await expect(history.getByRole('button',{name:'Print cancelled ticket'})).toBeVisible()
+    await history.getByRole('combobox').selectOption('1')
+    for (const [button, suffix] of [['Download cancelled ticket PDF','history'],['Download all tickets','cancelled-family']]) {
+      const pending = page.waitForEvent('download')
+      await history.getByRole('button',{name:button}).click()
+      const file = await pending
+      if(process.env.ORVIA_PARTY_SCREENSHOTS) await file.saveAs(join(process.env.ORVIA_PARTY_SCREENSHOTS,screen.name+'-'+suffix+'.pdf'))
+    }
+    await history.getByRole('button',{name:'View cancelled ticket'}).click()
+    await expect(ticket).toContainText('Sam Morgan')
+    await expect(ticket.locator('.ot-watermark')).toHaveText('CANCELLED')
+    await audit(page)
     await expect(ticket).toContainText('CANCELLED')
     await capture(page,screen.name+'-cancelled-ticket')
     {
@@ -220,8 +234,14 @@ for (const screen of [{name:'desktop',width:1440,height:940}, {name:'tablet',wid
     await page.getByRole('button',{name:'Back to Cancellation'}).click()
     if(await page.getByRole('button',{name:'Open menu'}).isVisible()) await page.getByRole('button',{name:'Open menu'}).click()
     await page.getByRole('button',{name:'My journeys',exact:true}).click()
-    await expect(page.getByRole('region',{name:'Cancelled journeys'})).toContainText(receipt.reference)
-    await capture(page,screen.name+'-journey-history')
+    await expect(page.getByText('No confirmed reservations')).toBeVisible()
+    await capture(page,screen.name+'-empty-journeys')
+    await expect(page.getByText(receipt.reference)).toHaveCount(0)
+    await page.getByRole('link',{name:'Cancellation history'}).click()
+    await expect(history).toContainText(receipt.reference)
+    await page.getByRole('link',{name:'Cancel reservation',exact:true}).click()
+    await expect(page.getByText('No reservations are eligible for cancellation.')).toBeVisible()
+    await capture(page,screen.name+'-empty-eligible')
   })
 }
 
@@ -298,6 +318,9 @@ test('planetary single tickets and concept restriction', async ({ page, request 
     if(output) await file.saveAs(join(output,destination+'-single.pdf'))
     await page.getByRole('button',{name:'Cancel reservation',exact:true}).click()
     await page.getByRole('button',{name:'Confirm cancellation'}).click()
+    const record = page.getByRole('region',{name:'Cancellation history'}).getByRole('listitem').filter({hasText:receipt.reference})
+    await expect(record).toContainText('Cancelled on')
+    await record.getByRole('button',{name:'View cancelled ticket'}).click()
     await expect(ticket).toContainText('CANCELLED')
     if(destination==='saturn') {
       // Browser-only layout fixture. Europa remains unavailable to the booking API.
@@ -348,4 +371,43 @@ test('itinerary pagination for two and six synthetic passengers', async ({page})
     expect(pdf.getPages().every(p => Math.abs(p.getWidth()-595)<1 && Math.abs(p.getHeight()-842)<1)).toBe(true)
     if(process.env.ORVIA_PARTY_SCREENSHOTS) await file.saveAs(join(process.env.ORVIA_PARTY_SCREENSHOTS,'fixture-'+count+'.pdf'))
   }
+})
+
+test('journey sections, empty history and cancelled printing', async ({page, request}) => {
+  test.setTimeout(60000)
+  await signIn(request, page)
+  await page.goto(WEB + '/dashboard?panel=cancellation&section=history')
+  await expect(page.getByText('No cancellations yet.')).toBeVisible()
+  await capture(page, 'empty-history')
+  // Freeze the schedule for display tests without modifying departures or real tickets.
+  const base = {
+    serverTime: '2030-01-01T10:00:00Z', departureStatus: 'SCHEDULED', status: 'CONFIRMED',
+    destination: {name:'Earth Orbit', slug:'earth-orbit'}, mission: {name:'Earth Orbit Circuit'},
+    travelClass: {name:'Explorer Class'}, spacecraft: {name:'Test spacecraft'},
+    amountMinor: '10000', currency:'USD', passengerCount:1, kind:'SEAT', accommodation:'C1-01',
+    departureAt:'2030-01-01T09:00:00Z', arrivalAt:'2030-01-01T12:00:00Z',
+    travelers:[{position:1, name:'Avery Morgan', accommodation:'C1-01'}],
+  }
+  const items = [
+    { ...base, id:'active', reference:'ACTIVE' },
+    { ...base, id:'past', reference:'PAST', arrivalAt:'2030-01-01T09:59:00Z' },
+    { ...base, id:'void', reference:'VOID', status:'CANCELLED', cancelledAt:'2029-12-31T09:00:00Z' },
+  ]
+  await page.route('**/api/reservations', route => route.fulfill({json:{items}}))
+  await page.goto(WEB + '/dashboard?panel=journeys')
+  await expect(page.getByRole('region',{name:'Active journeys'})).toContainText('ACTIVE')
+  await expect(page.getByRole('region',{name:'Completed journeys'})).toContainText('PAST')
+  await expect(page.getByText('VOID')).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Cancel reservation'})).toHaveCount(0)
+  await page.getByRole('link',{name:'Cancellation history'}).click()
+  await expect(page.getByText('VOID',{exact:true})).toBeVisible()
+  await page.evaluate(() => { window.print = () => {
+    const printed = document.querySelector('.ot-print')!
+    printed.parentElement!.appendChild(printed.cloneNode(true))
+  } })
+  await page.getByRole('button',{name:'Print cancelled ticket'}).click()
+  await expect(page.locator('.ot-print')).toContainText('CANCELLED')
+  await expect(page.locator('.ot-print')).not.toContainText('CONFIRMED')
+  const output = process.env.ORVIA_PARTY_SCREENSHOTS
+  if (output) await page.pdf({path:join(output,'cancelled-print.pdf'),format:'A4',preferCSSPageSize:true,printBackground:true})
 })

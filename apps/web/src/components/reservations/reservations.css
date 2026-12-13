@@ -52,10 +52,6 @@
 
 /* Journey management and simulation pass */
 .rv-journeys { display: grid; gap: 1rem; min-width: 0; }
-.rv-journey-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; }
-.rv-journey-totals > div { display: grid; gap: .15rem; padding: clamp(.55rem,2vw,1rem); border-radius: .55rem; border: 1px solid #51435d; background: #1d1626; }
-.rv-journey-totals strong { color: #f0d5fc; font-size: clamp(1.05rem,3vw,1.7rem); }
-.rv-journey-totals span { color: #dfcbe9; font-size: .78rem; }
 .rv-journey-section { display: grid; gap: .5rem; }
 .rv-journey-section > h2, .rv-journey-section h3, .rv-hold-card h2, .rv-hold-card p { margin: 0; }
 .rv-journey-section > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
@@ -65,7 +61,6 @@
 .rv-journey-cover { position: relative; min-block-size: 8rem; display: flex; align-items: end; padding: .6rem; overflow: hidden; }
 .rv-journey-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .rv-journey-cover span, .rv-journey-status { padding: .17rem .46rem; background: #261935; border: 1px solid #7a6191; border-radius: .35rem; position: relative; color: #f1dbff; font-size: .75rem; }
-.rv-journey-card[data-status="Cancelled"] .rv-journey-status { background: #372030; color: #ffd9e9; border-color: #aa718d; }
 .rv-journey-content { display: grid; gap: .55rem; padding: .8rem; min-width: 0; }
 .rv-journey-content h3 { line-height: 1.2; font-size: clamp(1rem,2vw,1.35rem); }
 .rv-journey-content small { overflow-wrap: anywhere; font-size: .72rem; }
@@ -86,3 +81,38 @@
 .rv-confirm .rv-row { margin-top:1rem; }
 .rv-confirm p { margin:.65rem 0; font-size:.9rem; }
 .rv-units label { min-height:44px; }
+
+.rv-journeys { grid-template-columns:minmax(0,1fr); }
+.rv-journeys a.rv-text-action { display:inline-flex; align-items:center; }
+.rv-cancel-nav { display:flex; gap:1.5rem; border-bottom:1px solid #4e3a62; }
+.rv-cancel-nav a { display:flex; align-items:center; min-height:48px; font-size:.91rem; font-weight:600; color:#c8b6db; border-bottom:2px solid transparent; }
+.rv-cancel-nav a[aria-current] { color:#f3dfff; border-color:#c580ff; }
+.rv-records, .rv-records ul, .rv-record, .rv-record-actions { display:grid; gap:.8rem; grid-template-columns:minmax(0,1fr); }
+.rv-records :is(ul,h2,h3,p,dl,dd) { margin:0; padding:0; }
+.rv-records { font-family:var(--font-ui); overflow-wrap:anywhere; }
+.rv-records h2 { font-size:1.2rem; }
+.rv-records h3 { font-size:1.04rem; line-height:1.4; }
+.rv-records ul { list-style:none; }
+.rv-records :is(p,time,dd,select) { font-size:.87rem; }
+.rv-records :is(p,dt,label) { color:#d6c7e5; }
+.rv-eligible,.rv-record { padding:clamp(.85rem,2vw,1.25rem); border:1px solid #513a65; border-radius:.75rem; background:linear-gradient(115deg,#21152f,#121019); }
+.rv-eligible { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto; align-items:center; gap:1rem; }
+.rv-eligible p { margin-top:.3rem; }
+.rv-eligible .dx-chip { color:#ffd7e4; border-color:#ac6886; }
+.rv-void { font-size:.77rem; letter-spacing:.12em; font-weight:750; color:#ffd7e4; border:1px solid #a35a78; background:#471a30; padding:.25rem .55rem; border-radius:.3rem; }
+.rv-record { background:#16111e; border-inline-start:3px solid #a35a78; }
+.rv-record dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.rv-record dl div:last-child { grid-column:1/-1; }
+.rv-record dt,.rv-record label { font-size:.78rem; }
+.rv-record dd { margin-top:.15rem; }
+.rv-record-actions { padding-top:.8rem; border-top:1px solid #493857; }
+.rv-record-actions label { display:flex; align-items:center; gap:.75rem; }
+.rv-record-actions select { min-width:0; max-width:100%; min-height:44px; background:#251831; color:white; border:1px solid #916da9; padding:.4rem; border-radius:.4rem; }
+.rv-record-actions .rv-row { justify-content:flex-start; gap:.25rem 1.2rem; }
+.rv-record-actions button { font-size:.84rem; }
+@media(max-width:760px) {
+  .rv-eligible,.rv-record dl { grid-template-columns:minmax(0,1fr); }
+  .rv-record-actions label { display:grid; gap:.25rem; }
+  .rv-cancel-nav { gap:1rem; }
+  .rv-cancel-nav a { font-size:.83rem; }
+}

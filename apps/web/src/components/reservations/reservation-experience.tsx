@@ -1,6 +1,6 @@
-﻿import { JourneyTicket } from './journey-ticket'
+﻿import { CancelledTicketActions, JourneyTicket } from './journey-ticket'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { errorMessage, protectedRequest } from '@/lib/auth'
 import { Check, Circle, Clock3, Lock, Minus, Shield } from 'lucide-react'
 import { money, utcDate } from '@/components/destinations/mission-catalog'
@@ -111,10 +111,15 @@ export function JourneyArtwork({ item }: { item: Reservation }) {
 type JourneyAction = { key: string; item: Reservation; hold: boolean }
 
 function journeyStatus(item: Reservation) {
-  if (item.status === 'CANCELLED') return 'Cancelled'
+  const now = Date.parse(item.serverTime)
   if (item.departureStatus !== 'SCHEDULED') return 'Departure unavailable'
-  if (new Date(item.arrivalAt) <= new Date()) return 'Past journey'
-  return 'Confirmed'
+  if (Date.parse(item.arrivalAt) <= now) return 'Completed'
+  return Date.parse(item.departureAt) <= now ? 'In progress' : 'Confirmed'
+}
+
+function passengers(item: Reservation, primary: string) {
+  return item.travelers?.map((person, i) => (person.name || (i ? 'Traveler ' + (i + 1) : primary)) +
+    ' · ' + person.accommodation).join(', ') || primary + ' · ' + item.accommodation
 }
 
 function Confirmation({ action, busy, dismiss, confirm, error }: {
@@ -158,14 +163,19 @@ export function MyJourneys({ passengerId, passengerName }: { passengerId: string
   const hold = pending.data?.hold
   const draft = readReservationDraft(passengerId)
   const reservations = catalog.data?.items ?? []
-  const upcoming = reservations.filter(item => journeyStatus(item) === 'Confirmed')
-  const archived = reservations.filter(item => item.status !== 'CANCELLED' && !upcoming.includes(item))
+  const history = cancellation && params.get('section') === 'history'
+  const journeys = reservations.filter(item => item.status === 'CONFIRMED')
+  const active = journeys.filter(item => journeyStatus(item) === 'In progress')
+  const upcoming = journeys.filter(item => journeyStatus(item) === 'Confirmed')
+  const completed = journeys.filter(item => journeyStatus(item) === 'Completed')
+  const unavailable = journeys.filter(item => journeyStatus(item) === 'Departure unavailable')
+  const eligible = journeys.filter(item => item.canCancel && item.reference)
   const cancelled = reservations.filter(item => item.status === 'CANCELLED')
-
-  const eligible = reservations.filter(item => item.canCancel)
-  const groups: [string, Reservation[]][] = cancellation
-    ? [['Eligible reservations', eligible], ['Cancellation history', cancelled]]
-    : [['Upcoming journeys', upcoming], ['Past and unavailable journeys', archived], ['Cancelled journeys', cancelled]]
+    .sort((a, b) => (b.cancelledAt ? Date.parse(b.cancelledAt) : 0) - (a.cancelledAt ? Date.parse(a.cancelledAt) : 0))
+  const groups: [string, Reservation[]][] = [
+    ['Active journeys', active], ['Upcoming journeys', upcoming], ['Completed journeys', completed],
+    ['Unavailable departures', unavailable],
+  ]
 
   async function cancel() {
     if (!confirmation || busy) return
@@ -178,6 +188,7 @@ export function MyJourneys({ passengerId, passengerName }: { passengerId: string
         if (draft?.get('hold') === confirmation.key) saveReservationDraft(passengerId)
       } else {
         await protectedRequest(reservationApi + '/' + confirmation.key + '/cancel', 'POST')
+        setParams({ panel: 'cancellation', section: 'history' }, { replace: true })
       }
       setFeedback({ error: false, message: confirmation.hold ? 'Hold released. All accommodations are available again.' : 'Reservation cancelled. Accommodation is available again.' })
       setConfirmation(undefined)
@@ -186,7 +197,6 @@ export function MyJourneys({ passengerId, passengerName }: { passengerId: string
     } finally {
       catalog.retry()
       pending.retry()
-      if (ticket) detail.retry()
       setBusy(false)
     }
   }
@@ -214,11 +224,10 @@ export function MyJourneys({ passengerId, passengerName }: { passengerId: string
           <button type="button" className="dx-chip" onClick={() => {
             setConfirmation(undefined)
             setParams({ panel, ticket: item.reference ?? '' })
-          }}>{item.status === 'CANCELLED' ? 'View journey record' : 'View ticket'}</button>
+          }}>View ticket</button>
           {item.canCancel && item.reference && <button type="button" className="rv-text-action"
             onClick={() => setConfirmation({ key: item.reference!, item, hold: false })}>Cancel reservation</button>}
         </div>
-        {item.cancelledAt && <p>Cancelled on {utcDate(item.cancelledAt)}</p>}
       </div>
     </li>
   }
@@ -226,32 +235,34 @@ export function MyJourneys({ passengerId, passengerName }: { passengerId: string
   const message = feedback && !confirmation && <p className={feedback.error ? 'rv-error' : 'rv-feedback'} role={feedback.error ? 'alert' : 'status'}>{feedback.message}</p>
   if (ticket) return <div className="rv-journeys">
     <div className="rv-row"><button type="button" className="dx-chip" onClick={() => {
-      setConfirmation(undefined); setParams({ panel })
+      setConfirmation(undefined); setParams(history ? { panel, section: 'history' } : { panel })
     }}>Back to {cancellation ? 'Cancellation' : 'My Journeys'}</button>
       {detail.data?.canCancel && <button type="button" className="rv-text-action"
         onClick={() => setConfirmation({ key: ticket, item: detail.data!, hold: false })}>Cancel reservation</button>}
     </div>
-    {message}{controls}
+    {controls}
     {detail.error ? <p role="alert">{detail.error} <button type="button" className="dx-chip" onClick={detail.retry}>Retry ticket</button></p>
-      : detail.data ? <JourneyTicket key={ticket} item={detail.data} passengerName={passengerName} />
+      : detail.data ? <JourneyTicket key={ticket} initialTraveler={Number(params.get('traveler'))} item={detail.data} passengerName={passengerName} />
       : <p role="status">{/^ORV-[A-F0-9]{24}$/.test(ticket) ? 'Loading your simulation pass…' : 'Reservation reference unavailable.'}</p>}
   </div>
 
   return <div className="rv-journeys">
     <PassengerHeader id="rv-journeys" title={cancellation ? 'Cancellation' : 'My Journeys'} description={cancellation
-      ? 'Cancel before departure to release all accommodations for the entire party. Simulated reservations involve no payments.'
-      : 'Manage your simulated reservations and travel party.'} />
-    <div className="rv-journey-totals" aria-label="Reservation overview">
-      <div><strong>{cancellation ? eligible.length : upcoming.length}</strong><span>{cancellation ? 'Eligible' : 'Upcoming'}</span></div>
-      <div><strong>{hold ? '1' : '0'}</strong><span>Active holds</span></div>
-      <div><strong>{cancelled.length}</strong><span>Cancelled</span></div>
-    </div>
+      ? 'Manage cancellations for your entire travel party.'
+      : 'Your travel schedule and passenger tickets.'} />
+    {cancellation ? <nav className="rv-cancel-nav" aria-label="Cancellation sections">
+      <Link onClick={() => setFeedback(undefined)} to="?panel=cancellation" aria-current={!history ? 'page' : undefined}>Cancel reservation</Link>
+      <Link onClick={() => setFeedback(undefined)} to="?panel=cancellation&section=history" aria-current={history ? 'page' : undefined}>Cancellation history</Link>
+    </nav> : <div className="rv-row">
+      <span className="dx-kicker">Travel overview</span>
+      <Link className="rv-text-action" to="?panel=cancellation&section=history">Cancellation history</Link>
+    </div>}
     {message}{controls}
     {!cancellation && !hold && draft && <section className="rv-card rv-row">
       <p>Saved reservation selections</p>
       <button className="dx-primary" type="button" onClick={() => setParams(draft)}>Resume reservation</button>
     </section>}
-    {hold && <section className="rv-hold-card" aria-labelledby="rv-active-hold">
+    {!history && hold && <section className="rv-hold-card" aria-labelledby="rv-active-hold">
       <div className="rv-journey-cover"><img src={destinationArtwork(hold.destination.slug, true)} alt="" /><span>{hold.destination.name}</span></div>
       <div><p className="dx-kicker">Active hold</p><h2 id="rv-active-hold">{hold.mission.name}</h2>
         <p>Departure · {utcDate(hold.departureAt)}</p><p>{hold.passengerCount} {hold.passengerCount === 1 ? 'traveler' : 'travelers'} · expires {utcDate(hold.expiresAt)}</p></div>
@@ -264,14 +275,47 @@ export function MyJourneys({ passengerId, passengerName }: { passengerId: string
         })}>Release hold</button></div>
 
     </section>}
-    {pending.error && <p role="alert">{pending.error} <button type="button" className="dx-chip" onClick={pending.retry}>Retry holds</button></p>}
+    {!history && pending.error && <p role="alert">{pending.error} <button type="button" className="dx-chip" onClick={pending.retry}>Retry holds</button></p>}
     {catalog.error ? <p role="alert">{catalog.error} <button type="button" className="dx-chip" onClick={catalog.retry}>Retry journeys</button></p>
       : !catalog.data ? <p role="status">Loading reservations…</p>
-      : !cancellation && reservations.length === 0 ? <div className="rv-card"><h2>No confirmed reservations</h2>
+      : history ? <section className="rv-records" aria-label="Cancellation history">
+        <h2>Cancellation history</h2>
+        {cancelled.length === 0 ? <p>No cancellations yet.</p> : <ul>{cancelled.map(item =>
+          <li key={item.id} className="rv-record">
+            <div className="rv-row">
+              <span className="rv-void">CANCELLED</span>
+              {item.cancelledAt && <time dateTime={item.cancelledAt}>Cancelled on {utcDate(item.cancelledAt)}</time>}
+            </div>
+            <h3>{item.mission.name} · {item.destination.name}</h3>
+            <dl>
+              <div><dt>Original departure</dt><dd>{utcDate(item.departureAt)}</dd></div>
+              <div><dt>Reservation reference</dt><dd>{item.reference}</dd></div>
+              <div><dt>Passengers</dt><dd>{passengers(item, passengerName)}</dd></div>
+            </dl>
+            <CancelledTicketActions item={item} passengerName={passengerName} view={index => {
+              setFeedback(undefined)
+              setParams({ panel, section: 'history', ticket: item.reference!, traveler: String(index) })
+            }} />
+          </li>)}</ul>}
+      </section>
+      : cancellation ? <section className="rv-records" aria-label="Eligible reservations">
+        <h2>Cancel reservation</h2>
+        {eligible.length === 0 ? <p>No reservations are eligible for cancellation.</p> : <>
+          <p>Choose a reservation to review before cancelling. All travelers will lose their accommodations.</p>
+          <ul>{eligible.map(item => <li key={item.id} className="rv-eligible">
+            <div><h3>{item.mission.name} · {item.destination.name}</h3>
+              <p>{passengers(item, passengerName)}</p></div>
+            <div><time dateTime={item.departureAt}>{utcDate(item.departureAt)}</time>
+              <p>{item.reference}</p></div>
+            <button type="button" className="dx-chip" onClick={() =>
+              setConfirmation({ key: item.reference!, item, hold: false })}>Cancel reservation</button>
+          </li>)}</ul>
+        </>}
+      </section>
+      : journeys.length === 0 ? <div className="rv-card"><h2>No confirmed reservations</h2>
         <button type="button" className="dx-primary" onClick={() => setParams({ panel: 'destinations' })}>Explore destinations</button></div>
-      : groups.map(([label, items]) =>
-        (cancellation || items.length > 0) && <section key={label} className="rv-journey-section" aria-label={String(label)}>
-          <h2>{label}</h2>{items.length ? <ul>{items.map(card)}</ul> : <p>{label === 'Cancellation history' ? 'No cancellations yet.' : 'No reservations are eligible for cancellation.'}</p>}
+      : groups.map(([label, items]) => items.length > 0 && <section key={label} className="rv-journey-section" aria-label={label}>
+          <h2>{label}</h2><ul>{items.map(card)}</ul>
         </section>)}
   </div>
 }

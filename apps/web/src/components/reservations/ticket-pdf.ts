@@ -82,8 +82,9 @@ function itinerary(doc: PDFDocument, fonts: PDFFont[], item: Reservation, person
     cells.forEach(([width, label], index) => {
       box(x, y, width, 21, 0.93)
       text(label, x + 7, y + 6, 7.5, true, 0.23)
-      box(x, y + 21, width, h)
-      content[index].forEach((line, i) => text(line, x + 7, y + 28 + i * 13, 9.5))
+      const cancelled = label.endsWith('STATUS') && item.status === 'CANCELLED'
+      box(x, y + 21, width, h, cancelled ? 0.86 : 1)
+      content[index].forEach((line, i) => text(line, x + 7, y + 28 + i * 13, 9.5, cancelled))
       x += width
     })
     y += 21 + h

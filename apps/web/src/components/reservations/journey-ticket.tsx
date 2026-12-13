@@ -31,6 +31,7 @@ function Ticket({ item, traveler }: { item: Reservation; traveler: Traveler }) {
       <span>Passenger stub</span>
     </header>
     <div className="ot-main">
+      {cancelled && <span className="ot-watermark" aria-hidden="true">CANCELLED</span>}
       <div className="ot-route">
         {/* Every route in the current mission catalog departs from Earth. */}
         <strong className="eyebrow">EARTH</strong>
@@ -64,18 +65,10 @@ function Ticket({ item, traveler }: { item: Reservation; traveler: Traveler }) {
   </article>
 }
 
-export function JourneyTicket({ item, passengerName }: { item: Reservation; passengerName: string }) {
+function useTicketExport(item: Reservation, passengerName: string) {
   const people = item.travelers ?? [{ name: passengerName, accommodation: item.accommodation, position: item.position }]
-  const [selected, select] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
-  const preview = useRef<HTMLDivElement>(null)
-  function viewTraveler(index: number) {
-    select(index)
-    requestAnimationFrame(() => {
-      preview.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-    })
-  }
   async function exportTickets(indices: number[], print = false) {
     setError(false)
     setBusy(true)
@@ -85,6 +78,44 @@ export function JourneyTicket({ item, passengerName }: { item: Reservation; pass
     } catch {
       setError(true)
     } finally { setBusy(false) }
+  }
+  return { people, busy, error, exportTickets }
+}
+
+export function CancelledTicketActions({ item, passengerName, view }: {
+  item: Reservation; passengerName: string; view: (index: number) => void
+}) {
+  const { people, busy, error, exportTickets } = useTicketExport(item, passengerName)
+  const [index, setIndex] = useState(0)
+  return <div className="rv-record-actions">
+    {people.length > 1 && <label>Passenger
+      <select value={index} onChange={event => setIndex(Number(event.target.value))}>
+        {people.map((person, i) => <option key={person.position} value={i}>{person.name} · {person.accommodation}</option>)}
+      </select>
+    </label>}
+    <div className="rv-row">
+      <button type="button" className="dx-chip" onClick={() => view(index)}>View cancelled ticket</button>
+      <button type="button" className="rv-text-action" disabled={busy} onClick={() => void exportTickets([index])}>Download cancelled ticket PDF</button>
+      <button type="button" className="rv-text-action" disabled={busy} onClick={() => void exportTickets([index], true)}>Print cancelled ticket</button>
+      {people.length > 1 && <button type="button" className="rv-text-action" disabled={busy}
+        onClick={() => void exportTickets(people.map((_, i) => i))}>Download all tickets</button>}
+    </div>
+    {busy && <p role="status">Preparing tickets…</p>}
+    {error && <p role="alert">Ticket export failed. Please try again.</p>}
+  </div>
+}
+
+export function JourneyTicket({ item, passengerName, initialTraveler = 0 }: {
+  item: Reservation; passengerName: string; initialTraveler?: number
+}) {
+  const { people, busy, error, exportTickets } = useTicketExport(item, passengerName)
+  const [selected, select] = useState(Number.isInteger(initialTraveler) && people[initialTraveler] ? initialTraveler : 0)
+  const preview = useRef<HTMLDivElement>(null)
+  function viewTraveler(index: number) {
+    select(index)
+    requestAnimationFrame(() => {
+      preview.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    })
   }
   return <section className="ot-view" aria-label="Passenger tickets">
     <div className="rv-row">

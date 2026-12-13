@@ -41,6 +41,12 @@ node prisma/seed-cabins.mjs
 
 Enable `ORVIA_RESERVATIONS_ENABLED=true` for the API and `VITE_RESERVATIONS_ENABLED=true` when building or starting the web app. `ORVIA_HOLD_SECONDS` defaults to 600. Restart the API with the existing approved mail profile and use isolated mail for automated checks. Verify existing records, five cabin configurations, the five published destinations and the reservation smoke workflow before requesting visual approval.
 
+## My Journeys and Cancellation
+
+My Journeys groups confirmed reservations by the API clock and scheduled departure and arrival. It keeps unavailable departures separate. The Cancellation history link opens cancelled records ordered by cancellation time. The Cancel reservation view checks the server-provided eligibility flag, and the server rechecks ownership and departure time at confirmation. Active holds have a separate release action.
+
+After a successful cancellation the workspace opens history and reloads authorized records. History shows the original departure, passenger assignments, booking reference and recorded cancellation time when available. The traveler selector controls the individual preview, print and A4 download. The combined download includes everyone. Cancelled digital passes have a watermark and distinct status badge. Both itinerary status cells emphasize cancellation. No separate cancellation identifier or financial adjustment is generated.
+
 ## Digital pass and travel itinerary
 
 My Journeys displays a platinum digital pass with a three-dot route connector and deep violet passenger stub. The download and print actions use a separate white A4 portrait itinerary. The browser loads the exporter on demand, using only the authorized reservation detail and its ordered travelers. Individual actions pass one selected traveler. The combined action passes all travelers in order, one per page. There is no new endpoint, migration, external rendering service or persistent server copy.

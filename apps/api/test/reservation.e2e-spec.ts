@@ -313,6 +313,14 @@ describe.skipIf(!database)('Reservation HTTP and PostgreSQL integration', () => 
     expect(map.body.classes[0].units.map((unit: { state: string }) => unit.state)).toEqual(['RESERVED', 'RESERVED', 'RESERVED']);
     const cancelled = await post(ticket + '/cancel', {}).expect(200);
     expect(cancelled.body).toMatchObject({ status: 'CANCELLED', amountMinor: '75000000', canCancel: false });
+    await get(ticket, second).expect(404);
+    await post(ticket + '/cancel', {}, second).expect(404);
+    const history = await get(path, second).expect(200);
+    expect(history.body.items).not.toContainEqual(expect.objectContaining({ reference: confirmed.body.reference }));
+    const record = await get(ticket).expect(200);
+    expect(record.body).toMatchObject({
+      status: 'CANCELLED', cancelledAt: expect.any(String), travelers: confirmed.body.travelers,
+    });
     await post(ticket + '/cancel', {}).expect(200);
     expect(await db.reservationEvent.count({ where: { reservation: { departureId: trip.id }, status: 'CANCELLED' } })).toBe(3);
     const supply = await get('/api/missions/earth-orbit-circuit/classes?departureId=' + trip.id).expect(200);
