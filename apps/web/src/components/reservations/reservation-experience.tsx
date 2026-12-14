@@ -1,4 +1,4 @@
-﻿import { CancelledTicketActions, JourneyTicket } from './journey-ticket'
+import { CancelledTicketActions, JourneyTicket } from './journey-ticket'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { errorMessage, protectedRequest } from '@/lib/auth'
@@ -225,6 +225,8 @@ export function MyJourneys({ passengerId, passengerName }: { passengerId: string
             setConfirmation(undefined)
             setParams({ panel, ticket: item.reference ?? '' })
           }}>View ticket</button>
+          {import.meta.env.VITE_SANDBOX_PAYMENTS === 'true' && status === 'Confirmed' &&
+            <button className="dx-chip" type="button" onClick={() => setParams({panel:'billing', pay:item.id})}>Sandbox payments</button>}
             {status === 'Confirmed' && <button type="button" className="dx-chip"
               onClick={() => setParams({panel:'training', journey:item.reference ?? ''})}>Training readiness</button>}
           {item.canCancel && item.reference && <button type="button" className="rv-text-action"

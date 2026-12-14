@@ -1,3 +1,4 @@
+import { Billing } from '@/components/billing'
 import { SpaceStore } from '@/components/space-store'
 import { Training } from '@/components/training'
 import { PassengerProfileEditor } from '@/components/passenger/passenger-profile-editor'
@@ -149,6 +150,7 @@ export default function PassengerDashboard() {
   function selectPanel(next: Panel) {
     if (next !== panel || searchParams.has('ticket')) {
       const params = new URLSearchParams(searchParams)
+      params.delete('pay')
       params.delete('ticket')
       params.delete('traveler')
       if (panel === 'cancellation' && next !== panel) params.delete('section')
@@ -551,6 +553,7 @@ export default function PassengerDashboard() {
       return <DestinationExplorer />
     }
 
+    if (panel === 'billing' && import.meta.env.VITE_SANDBOX_PAYMENTS === 'true') return <Billing key={profile.id} />
     if (panel === 'commerce') return <SpaceStore key={profile.id} />
     if (panel === 'training' && reservationsEnabled) return <Training key={profile.id} />
     if (panel === 'fleet') return <SpacecraftCatalog />

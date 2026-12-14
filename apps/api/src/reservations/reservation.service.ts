@@ -293,6 +293,9 @@ export class ReservationService {
       });
       if (!row) throw new NotFoundException('Reservation not found.');
       if (row.cancelledAt) return reservation(row, now);
+      if (process.env.ORVIA_SANDBOX_PAYMENTS === 'true' && await tx.paymentAttempt.findFirst({
+        where: { reservationId: row.id, outcome: 'SUCCEEDED' },
+      })) throw new ConflictException('This trip has sandbox payments. Cancellation requires refund support, which is not yet available.');
       if (row.inventory.departure.departureAt <= now) throw new ConflictException('Cancellation is available before departure.');
       await this.transition(tx, row.id, 'CANCELLED', now);
       return reservation(await tx.reservation.findUniqueOrThrow({ where: { id: row.id }, include: reservationInclude }), now);

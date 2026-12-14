@@ -1,4 +1,4 @@
-﻿import { useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Backpack,
@@ -1187,6 +1187,14 @@ export function SpaceStore() {
           (current ? (
             <>
               <OrderInfo order={current} />
+              {import.meta.env.VITE_SANDBOX_PAYMENTS === 'true' && (current.state === 'PENDING_PAYMENT' || current.state === 'PAYMENT_CONFIRMED') && (
+                <div className="ss-row">
+                  <button className="dx-primary" onClick={() => navigate({panel:'billing',pay:current.reference})}>
+                    {current.state === 'PENDING_PAYMENT' ? 'Proceed to payment' : 'View sandbox receipt'}
+                  </button>
+                  <span>Sandbox only · No real payment</span>
+                </div>
+              )}
               <div className="ss-row">
                 <button className="dx-chip" onClick={() => go('My Orders')}>
                   Back to orders

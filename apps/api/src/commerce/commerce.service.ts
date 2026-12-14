@@ -1,4 +1,4 @@
-﻿import {
+import {
   ConflictException,
   Injectable,
   NotFoundException,
@@ -14,7 +14,7 @@ const snapshot = { lines: { orderBy: { sku: 'asc' } } } as const;
 function requireValid(ok: unknown, message: string): asserts ok {
   if (!ok) throw new ConflictException(message);
 }
-async function clock(tx: Tx) {
+export async function clock(tx: Tx) {
   const [row] = await tx.$queryRaw<
     { at: Date }[]
   >`SELECT clock_timestamp()::timestamptz(3) AS at`;
@@ -93,7 +93,7 @@ async function owned(tx: Tx, userId: string, reference: string) {
 export class CommerceService {
   constructor(private readonly db: PrismaService) {}
   // One transaction-scoped lock across API workers for this small demonstration store.
-  private run<T>(work: (tx: Tx) => Promise<T>) {
+  run<T>(work: (tx: Tx) => Promise<T>) {
     return this.db.$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(80713100)`;

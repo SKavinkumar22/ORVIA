@@ -1,0 +1,346 @@
+/* =========================================
+   ORVIA - PHASE 9 BILLING EXPERIENCE
+   ========================================= */
+
+.bill {
+    --bill-surface: #111019;
+    --bill-border: #30283f;
+    --bill-violet: #a78bfa;
+    --bill-text: #f4f1fa;
+    --bill-muted: #b9b2c7;
+
+    display: grid;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+    color: var(--bill-text);
+    font-family: inherit;
+    padding-bottom: 24px;
+    overflow-wrap: anywhere;
+}
+
+.bill *,
+.bill *::before,
+.bill *::after {
+    box-sizing: border-box;
+}
+
+.bill h1,
+.bill h2,
+.bill h3,
+.bill p {
+    margin: 0;
+}
+
+.bill h2 {
+    font-size: 1.15rem;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+.bill h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.bill p,
+.bill li {
+    line-height: 1.65;
+    color: var(--bill-muted);
+    font-size: 0.875rem;
+}
+
+.bill small {
+    color: var(--bill-muted);
+    font-size: 0.75rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.bill-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+    min-width: 0;
+    align-items: start;
+}
+
+.bill-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    padding: 22px;
+    background: var(--bill-surface);
+    border: 1px solid var(--bill-border);
+    border-radius: 14px;
+}
+
+.bill-panel > span {
+    color: var(--bill-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.bill-panel strong {
+    color: var(--bill-violet);
+    font-size: clamp(1rem, 2vw, 1.5rem);
+    line-height: 1.5;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.bill-panel ul {
+    width: 100%;
+    padding-inline-start: 20px;
+    margin: 0;
+}
+
+.bill-panel li + li {
+    margin-top: 6px;
+}
+
+.bill label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    color: var(--bill-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.bill input,
+.bill select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    background: #0b0a10;
+    color: var(--bill-text);
+    border: 1px solid var(--bill-border);
+    border-radius: 8px;
+    font: inherit;
+    color-scheme: dark;
+}
+
+.bill input:focus-visible,
+.bill select:focus-visible,
+.bill button:focus-visible {
+    outline: 2px solid var(--bill-violet);
+    outline-offset: 3px;
+}
+
+.bill button {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.bill-panel .dx-primary {
+    width: 100%;
+    min-height: 48px;
+}
+
+.bill button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.bill-note {
+    padding: 14px 18px;
+    border: 1px solid #6d4bb0;
+    border-radius: 10px;
+    background: #1c142d;
+    color: #e6d9ff !important;
+}
+
+.bill [role="alert"] {
+    padding: 16px;
+    border: 1px solid #a74d60;
+    border-radius: 10px;
+    background: #26121a;
+    color: #ffccd5;
+    line-height: 1.6;
+}
+
+.bill progress {
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #292331;
+}
+
+.bill progress::-webkit-progress-bar {
+    background: #292331;
+}
+
+.bill progress::-webkit-progress-value {
+    background: linear-gradient(90deg, #7c3aed, #a78bfa);
+    border-radius: 10px;
+}
+
+.bill progress::-moz-progress-bar {
+    background: #a78bfa;
+    border-radius: 10px;
+}
+
+.bill dialog {
+    position: fixed;
+    inset: 0;
+    width: min(680px, calc(100% - 32px));
+    max-width: 100%;
+    max-height: 85dvh;
+    margin: auto;
+    padding: 0;
+    overflow-y: auto;
+    background: var(--bill-surface);
+    color: var(--bill-text);
+    border: 1px solid var(--bill-border);
+    border-radius: 16px;
+}
+
+.bill dialog::backdrop {
+    background: rgba(0, 0, 0, 0.78);
+}
+
+.bill dialog .bill-panel {
+    border: 0;
+    border-radius: 0;
+    padding: 28px;
+}
+
+@media (max-width: 768px) {
+    .bill {
+        gap: 16px;
+    }
+
+    .bill-grid {
+        gap: 12px;
+    }
+
+    .bill-panel {
+        padding: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .bill-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bill-panel {
+        padding: 16px;
+        gap: 10px;
+    }
+
+    .bill dialog .bill-panel {
+        padding: 18px;
+    }
+
+    .bill-panel .dx-chip {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bill *,
+    .bill *::before,
+    .bill *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+@media print {
+    body:has(.bill dialog[open]) * {
+        visibility: hidden !important;
+    }
+
+    .bill dialog[open],
+    .bill dialog[open] * {
+        visibility: visible !important;
+        color: #111111 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+    }
+
+    .bill dialog[open] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        overflow: visible;
+        border: 0;
+    }
+
+    .bill dialog[open] button {
+        display: none !important;
+    }
+
+    .bill dialog[open] .bill-panel {
+        padding: 20px;
+        border: 0;
+    }
+
+    .bill dialog[open]::backdrop {
+        background: transparent;
+    }
+}
+
+/* ORVIA Billing premium refinement v1 - scoped to billing only */
+.bill { gap: 16px; --bill-surface:#14111b; --bill-border:#3c324c; --bill-muted:#c5bfd1; }
+.bill .bill-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%, 290px),1fr)); align-items:stretch; gap:12px; }
+.bill .bill-panel { padding:18px; gap:10px; background:linear-gradient(145deg,#191421,#100e17); }
+.bill .bill-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.bill .bill-metric { border-top:2px solid #a78bfa; min-height:112px; }
+.bill .bill-metric[data-tone="due"] { border-top-color:#f4c776; }
+.bill .bill-metric[data-tone="paid"] { border-top-color:#86e5b5; }
+.bill .bill-metric[data-tone="due"] strong { color:#f4c776; }
+.bill .bill-metric[data-tone="paid"] strong { color:#86e5b5; }
+.bill .bill-metric strong { font-size:clamp(1.05rem,1.7vw,1.55rem); }
+.bill .bill-overall { padding:14px 18px; }
+.bill .bill-progress { width:100%; display:grid; gap:6px; }
+.bill .bill-progress .bill-line { font-size:.78rem; color:var(--bill-muted); }
+.bill .bill-line,.bill .bill-section-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; width:100%; min-width:0; }
+.bill .bill-section-heading { margin-top:8px; border-bottom:1px solid var(--bill-border); padding-bottom:9px; }
+.bill .bill-section-heading h2 { font-size:1.13rem; }
+.bill .bill-section-heading > span,.bill .bill-kicker { font-size:.75rem; color:var(--bill-muted); }
+.bill .bill-status { display:inline-flex; padding:4px 9px; border:1px solid #655d70; border-radius:999px; background:#28232f; color:#ded6e6; font-size:.73rem; font-weight:600; line-height:1.4; }
+.bill .bill-status[data-state="OPEN"] { color:#ffe0a4; background:#342713; border-color:#85652f; }
+.bill .bill-status[data-state="PAID"],.bill .bill-status[data-state="PAYMENT_CONFIRMED"],.bill .bill-status[data-state="SUCCEEDED"] { color:#a5f3c9; background:#153126; border-color:#39775b; }
+.bill .bill-status[data-state="DECLINED"],.bill .bill-status[data-state="CANCELLED"] { color:#ffc0cd; background:#351d28; border-color:#8b485b; }
+.bill .bill-reference { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.bill .bill-resource > button { margin-top:auto; width:100%; }
+.bill .bill-resource:has(.bill-status[data-state="OPEN"]) { border-color:#6e508e; }
+.bill .bill-resource h3,.bill .bill-transaction h3 { font-size:1.02rem; overflow-wrap:anywhere; }
+.bill .bill-empty { border:1px dashed var(--bill-border); padding:16px; border-radius:10px; }
+.bill .bill-payment { border-color:#8a65bc; }
+.bill .bill-payment h2 { color:#e0c6ff; font-size:clamp(1.1rem,2vw,1.5rem); }
+.bill .bill-plans { border:0; margin:0; padding:0; display:grid; gap:8px; width:100%; min-width:0; }
+.bill .bill-plans legend { color:var(--bill-muted); font-size:.875rem; margin-bottom:8px; }
+.bill label.bill-plan { display:flex; flex-direction:row; align-items:flex-start; gap:10px; padding:12px; border:1px solid var(--bill-border); border-radius:10px; background:#100d17; cursor:pointer; }
+.bill .bill-plan:has(input:checked) { border-color:#c4a5ff; background:#251b35; }
+.bill .bill-plan input { width:18px; min-height:18px; flex:none; margin:3px 0 0; padding:0; accent-color:#b794f6; }
+.bill .bill-plan span { display:grid; gap:4px; min-width:0; }
+.bill .bill-plan b { color:var(--bill-text); }
+.bill .bill-transaction { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.bill .bill-transaction > .bill-line,.bill .bill-transaction > p,.bill .bill-transaction > small { grid-column:1/-1; }
+.bill .bill-transaction > button { grid-column:2; grid-row:2; }
+.bill .bill-transaction > strong { font-size:1.1rem; }
+.bill .bill-document { background:var(--bill-surface); }
+@media(max-width:1100px){.bill .bill-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));}}
+@media(max-width:600px){.bill .bill-grid,.bill .bill-metrics{grid-template-columns:minmax(0,1fr)} .bill .bill-panel{padding:14px} .bill .bill-transaction{display:flex;align-items:stretch} .bill .bill-transaction > button{width:100%} }
+@media print{.bill dialog[open] .bill-document{background:white!important;color:black!important;}}

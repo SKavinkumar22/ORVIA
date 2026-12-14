@@ -107,6 +107,7 @@ enum AuthEvent {
 // ==============================
 
 model User {
+  paymentAttempts PaymentAttempt[]
   savedProducts SavedProduct[]
   cart CartLine[]
   orders StoreOrder[]
@@ -463,6 +464,8 @@ model CabinConfiguration {
 }
 
 model Reservation {
+  paymentPlan PaymentPlan?
+  paymentAttempts PaymentAttempt[]
   bookings Enrolment[]
   assessment DemoAssessment?
   id            String @id @default(uuid()) @db.Uuid
@@ -691,6 +694,7 @@ enum DeliveryMode {
 }
 
 model StoreOrder {
+  paymentAttempts PaymentAttempt[]
   reference String @id @default(uuid()) @db.Uuid
   requestId String @db.Uuid
   userId String @db.Uuid
@@ -731,6 +735,7 @@ model StoreEvent {
 }
 
 enum StockAction {
+  SETTLE
   OPENING
   ADJUST
   HOLD
@@ -752,4 +757,49 @@ model StockMovement {
   @@unique([actorId,requestId])
   @@unique([reference,sku,action])
   @@index([sku,at])
+}
+
+model PaymentAttempt {
+  instalment PaymentDue? @relation(fields:[reservationId,sequence],references:[reservationId,sequence],onDelete:Restrict,onUpdate:Restrict)
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid
+  userId String @db.Uuid
+  reservationId String? @db.Uuid
+  orderId String? @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+  reservation Reservation? @relation(fields:[reservationId],references:[id],onDelete:Restrict)
+  order StoreOrder? @relation(fields:[orderId],references:[reference],onDelete:Restrict)
+  amount BigInt
+  total BigInt
+  balance BigInt
+  currency String @db.Char(3)
+  parts Int
+  sequence Int
+  outcome String
+  snapshot Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([userId,requestId])
+  @@index([userId,createdAt])
+  @@index([reservationId])
+  @@index([orderId])
+}
+model PaymentPlan {
+  reservationId String @id @db.Uuid
+  reservation Reservation @relation(fields:[reservationId],references:[id],onDelete:Restrict)
+  total BigInt
+  parts Int
+  currency String @db.Char(3)
+  createdAt DateTime @db.Timestamptz(3)
+  dues PaymentDue[]
+}
+
+model PaymentDue {
+  reservationId String @db.Uuid
+  plan PaymentPlan @relation(fields:[reservationId],references:[reservationId],onDelete:Restrict)
+  sequence Int
+  amount BigInt
+  dueAt DateTime @db.Timestamptz(3)
+  attempts PaymentAttempt[]
+  @@id([reservationId,sequence])
+  @@index([dueAt])
 }
