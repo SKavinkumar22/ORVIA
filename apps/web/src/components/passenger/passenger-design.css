@@ -6,7 +6,6 @@
   --passenger-muted: #c7bdcf;
   --passenger-accent: #d9bbf9;
   --passenger-radius: .75rem;
-  --passenger-header-height: 76px;
   font-family: var(--font-ui);
   color: var(--passenger-text);
   background: var(--passenger-bg);

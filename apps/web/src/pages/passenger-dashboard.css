@@ -7,7 +7,7 @@
   --od-accent: #c4b5fd;
   width: 100%;
   min-width: 0;
-  min-height: 80vh;
+  min-height: 100dvh;
   color: var(--od-text);
   background: var(--od-bg);
   font-size: 14px;
@@ -61,8 +61,8 @@
 }
 
 .od-topbar {
-  min-height: 76px;
-  padding: 12px clamp(16px, 3vw, 40px);
+  min-height: var(--passenger-header-height);
+  padding: 8px clamp(12px, 2vw, 28px);
   border-bottom: 1px solid var(--od-border);
   background: #0e0d14;
   display: flex;
@@ -148,14 +148,14 @@
 
 .od-layout {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  min-height: 75vh;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: calc(100dvh - var(--passenger-header-height));
 }
 
 .od-sidebar {
   display: flex;
   flex-direction: column;
-  padding: 28px 16px;
+  padding: 18px 12px;
   border-right: 1px solid var(--od-border);
   background: #0d0d14;
   gap: 20px;
@@ -214,8 +214,9 @@
 .od-content {
   display: grid;
   align-content: start;
-  gap: 22px;
-  padding: clamp(16px, 3vw, 44px);
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(16px, 2vw, 32px);
   width: 100%;
   min-width: 0;
   max-width: 1800px;
@@ -745,45 +746,52 @@
   line-height: 1.6;
 }
 
-.od-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 30;
+/* The document owns scrolling. Only the desktop navigation rail scrolls independently. */
+html:has(.od-workspace) {
+  --passenger-header-height: 64px;
+  scroll-padding-block-start: var(--passenger-header-height);
 }
-
-html:has(.od-workspace) { scroll-padding-top: 6rem; }
-.od-content :is(h1, h2, h3, h4, [tabindex="-1"], summary, button, input, select) { scroll-margin-top: .65rem; }
-
-.od-workspace {
-  min-height: 100vh;
-  min-height: 100dvh;
+.od-content :is(h1, h2, h3, h4, [tabindex="-1"], summary, button, input, select) {
+  scroll-margin-block: .65rem;
 }
-
-@media (min-width: 901px) {
+.od-content { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+@media (min-width: 901px) and (min-height: 481px) {
   .od-topbar {
-    height: 76px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: var(--passenger-header-height);
   }
-
+}
+@media (min-width: 901px) {
   .od-sidebar {
     position: sticky;
-    top: 76px;
-    height: calc(100vh - 76px);
-    height: calc(100dvh - 76px);
+    top: var(--passenger-header-height);
+    height: calc(100dvh - var(--passenger-header-height));
     align-self: start;
     overflow-y: auto;
-    overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: #51475f transparent;
   }
 }
-
-@media (max-width: 900px) {
-  .od-sidebar.is-open {
-    max-height: 65dvh;
-    overflow-y: auto;
+@media (min-width: 901px) and (max-height: 480px) {
+  .od-sidebar { top: 0; }
+}
+@media (max-width: 900px), (max-height: 480px) {
+  html:has(.od-workspace) { scroll-padding-block-start: 0; }
+}
+@media (max-width: 540px) {
+  .od-topbar { gap: 4px; padding: 8px; }
+  .od-topbar-actions, .od-topbar-brand { gap: 4px; }
+  .od-topbar-actions .od-button { width: 44px; padding: 0; }
+  .od-topbar-actions .od-signout-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
-
 @media (max-width: 600px) {
   .od-form-grid {
     grid-template-columns: minmax(0, 1fr);

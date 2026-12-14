@@ -1,0 +1,348 @@
+﻿import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { Adjustment, CartEdit, Purchase, Saved } from './commerce.dto.js';
+
+type Tx = Prisma.TransactionClient;
+const pending = 'PENDING_PAYMENT';
+const snapshot = { lines: { orderBy: { sku: 'asc' } } } as const;
+function requireValid(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new ConflictException(message);
+}
+async function clock(tx: Tx) {
+  const [row] = await tx.$queryRaw<
+    { at: Date }[]
+  >`SELECT clock_timestamp()::timestamptz(3) AS at`;
+  return row.at;
+}
+
+// A pending order line is a hold. Only the winning state change releases it.
+async function release(
+  tx: Tx,
+  reference: string,
+  state: 'EXPIRED' | 'CANCELLED',
+) {
+  const changed = await tx.storeOrder.updateMany({
+    where: { reference, state: pending },
+    data: { state },
+  });
+  if (!changed.count) return;
+  const lines = await tx.orderLine.findMany({ where: { reference } });
+  for (const { sku, quantity } of lines) {
+    await tx.variant.update({
+      where: { sku },
+      data: { reserved: { decrement: quantity } },
+    });
+    await tx.stockMovement.create({
+      data: { sku, reference, action: 'RELEASE', delta: -quantity },
+    });
+  }
+  await tx.storeEvent.create({ data: { reference, state } });
+}
+
+async function cart(tx: Tx, userId: string) {
+  const rows = await tx.cartLine.findMany({
+    where: { userId },
+    orderBy: { sku: 'asc' },
+    include: { variant: { include: { product: true } } },
+  });
+  const lines = rows.map(({ sku, quantity, quotedMinor, variant: v }) => {
+    const { priceMinor, name, active, slug } = v.product;
+    return {
+      sku,
+      slug,
+      name,
+      label: v.label,
+      priceMinor,
+      quantity,
+      available: active ? v.onHand - v.reserved : 0,
+      changed: priceMinor !== quotedMinor,
+      lineMinor: priceMinor * quantity,
+    };
+  });
+  const totalMinor = lines.reduce((sum, l) => sum + l.lineMinor, 0);
+  const cartHash = createHash('sha256')
+    .update(
+      JSON.stringify(
+        lines.map((l) => [l.sku, l.quantity, l.priceMinor, l.name, l.label]),
+      ),
+    )
+    .digest('hex');
+  return {
+    lines,
+    totalMinor,
+    subtotalMinor: totalMinor,
+    currency: 'USD',
+    cartHash,
+  };
+}
+async function owned(tx: Tx, userId: string, reference: string) {
+  const order = await tx.storeOrder.findFirst({
+    where: { userId, reference },
+    include: snapshot,
+  });
+  if (!order) throw new NotFoundException('Order unavailable.');
+  return order;
+}
+@Injectable()
+export class CommerceService {
+  constructor(private readonly db: PrismaService) {}
+  // One transaction-scoped lock across API workers for this small demonstration store.
+  private run<T>(work: (tx: Tx) => Promise<T>) {
+    return this.db.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(80713100)`;
+        // Expire in one set-based operation even after a long idle period.
+        await tx.$executeRaw`
+          WITH expired AS (
+            UPDATE "StoreOrder" SET state='EXPIRED'
+            WHERE state='PENDING_PAYMENT' AND "expiresAt" <= statement_timestamp()
+            RETURNING reference
+          ), events AS (
+            INSERT INTO "StoreEvent" (reference,state)
+            SELECT reference,'EXPIRED' FROM expired
+          ), releases AS (
+            INSERT INTO "StockMovement" (id,reference,sku,action,delta)
+            SELECT gen_random_uuid(),l.reference,l.sku,'RELEASE',-l.quantity
+            FROM "OrderLine" l JOIN expired e USING (reference)
+            RETURNING sku,delta
+          )
+          UPDATE "Variant" v SET reserved=v.reserved+r.delta
+          FROM (SELECT sku,sum(delta)::integer AS delta FROM releases GROUP BY sku) r
+          WHERE v.sku=r.sku
+        `;
+        return work(tx);
+      },
+      { timeout: 15000 },
+    );
+  }
+
+  shop(userId: string) {
+    return this.run(async (tx) => {
+      const trips = await tx.reservation.findMany({
+        where: {
+          userId,
+          status: 'CONFIRMED',
+          cancelledAt: null,
+          partyLeaderId: null,
+          inventory: {
+            departure: {
+              status: 'SCHEDULED',
+              departureAt: { gt: await clock(tx) },
+              mission: { status: 'SIMULATION' },
+            },
+          },
+        },
+        select: { inventory: { select: { missionId: true } } },
+      });
+      const products = await tx.product.findMany({
+        orderBy: [{ featured: 'desc' }, { name: 'asc' }],
+        include: {
+          variants: { orderBy: { sku: 'asc' } },
+          missions: {
+            include: { mission: { select: { name: true, status: true } } },
+          },
+          saved: { where: { userId }, select: { slug: true } },
+        },
+      });
+      const owner = await tx.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { firstName: true, lastName: true },
+      });
+      return {
+        contact: owner.firstName + ' ' + owner.lastName,
+        cart: await cart(tx, userId),
+        products: products
+          .filter((p) => p.active || p.saved.length)
+          .map(({ variants, saved, missions, ...p }) => {
+            const compatible = missions.filter(
+              (m) => m.mission.status === 'SIMULATION',
+            );
+            return {
+              ...p,
+              saved: !!saved.length,
+              missions: compatible.map((m) => m.mission.name),
+              recommended: compatible.some((m) =>
+                trips.some((t) => t.inventory.missionId === m.missionId),
+              ),
+              variants: variants.map((v) => ({
+                sku: v.sku,
+                label: v.label,
+                available: p.active ? v.onHand - v.reserved : 0,
+              })),
+            };
+          }),
+      };
+    });
+  }
+  save(userId: string, { slug, saved }: Saved) {
+    return this.run(async (tx) => {
+      if (saved) {
+        if (!(await tx.product.findFirst({ where: { slug, active: true } })))
+          throw new NotFoundException();
+        await tx.savedProduct.upsert({
+          where: { userId_slug: { userId, slug } },
+          create: { userId, slug },
+          update: {},
+        });
+      } else await tx.savedProduct.deleteMany({ where: { userId, slug } });
+      return { saved };
+    });
+  }
+  edit(userId: string, { sku, quantity, move }: CartEdit) {
+    return this.run(async (tx) => {
+      if (!quantity) {
+        await tx.cartLine.deleteMany({ where: { userId, sku } });
+      } else {
+        const v = await tx.variant.findUnique({
+          where: { sku },
+          include: { product: true },
+        });
+        if (!v) throw new NotFoundException('Unknown variant.');
+        requireValid(
+          v.product.active && v.onHand - v.reserved >= quantity,
+          'This quantity is unavailable.',
+        );
+        const values = { quantity, quotedMinor: v.product.priceMinor };
+        await tx.cartLine.upsert({
+          where: { userId_sku: { userId, sku } },
+          create: { userId, sku, ...values },
+          update: values,
+        });
+        if (move)
+          await tx.savedProduct.deleteMany({ where: { userId, slug: v.slug } });
+      }
+      return cart(tx, userId);
+    });
+  }
+  checkout(userId: string, b: Purchase) {
+    return this.run(async (tx) => {
+      const prior = await tx.storeOrder.findUnique({
+        where: { userId_requestId: { userId, requestId: b.requestId } },
+        include: snapshot,
+      });
+      if (prior) {
+        requireValid(
+          prior.cartHash === b.cartHash && prior.preference === b.preference,
+          'This checkout key was already used.',
+        );
+        return prior;
+      }
+      const { lines, totalMinor, cartHash } = await cart(tx, userId);
+      requireValid(
+        lines.length && lines.length <= 100 && cartHash === b.cartHash,
+        'Review your updated cart.',
+      );
+      requireValid(
+        lines.every((l) => !l.changed && l.available >= l.quantity),
+        'Review changed prices or unavailable items.',
+      );
+      const createdAt = await clock(tx);
+      const order = await tx.storeOrder.create({
+        data: {
+          userId,
+          requestId: b.requestId,
+          preference: b.preference,
+          cartHash,
+          totalMinor,
+          createdAt,
+          expiresAt: new Date(+createdAt + 15 * 60000),
+          lines: {
+            create: lines.map(({ sku, name, label, priceMinor, quantity }) => ({
+              sku,
+              name,
+              label,
+              priceMinor,
+              quantity,
+            })),
+          },
+          events: { create: { state: pending, at: createdAt } },
+        },
+        include: snapshot,
+      });
+      for (const { sku, quantity } of lines) {
+        await tx.variant.update({
+          where: { sku },
+          data: { reserved: { increment: quantity } },
+        });
+        await tx.stockMovement.create({
+          data: {
+            reference: order.reference,
+            sku,
+            action: 'HOLD',
+            delta: quantity,
+          },
+        });
+      }
+      await tx.cartLine.deleteMany({ where: { userId } });
+      return order;
+    });
+  }
+  orders(userId: string, page: number) {
+    return this.run(async (tx) => ({
+      items: await tx.storeOrder.findMany({
+        where: { userId },
+        orderBy: [{ createdAt: 'desc' }, { reference: 'asc' }],
+        include: snapshot,
+        take: 6,
+        skip: (page - 1) * 6,
+      }),
+      count: await tx.storeOrder.count({ where: { userId } }),
+    }));
+  }
+  detail(userId: string, id: string) {
+    return this.run((tx) => owned(tx, userId, id));
+  }
+  cancel(userId: string, id: string) {
+    return this.run(async (tx) => {
+      const order = await owned(tx, userId, id);
+      if (order.state === pending)
+        await release(
+          tx,
+          id,
+          order.expiresAt <= (await clock(tx)) ? 'EXPIRED' : 'CANCELLED',
+        );
+      else
+        requireValid(
+          order.state === 'CANCELLED' || order.state === 'EXPIRED',
+          'Only pending orders can be cancelled.',
+        );
+      return owned(tx, userId, id);
+    });
+  }
+  inventory() {
+    return this.run((tx) => tx.variant.findMany({ orderBy: { sku: 'asc' } }));
+  }
+  adjust(actorId: string, { sku, delta, requestId }: Adjustment) {
+    return this.run(async (tx) => {
+      const prior = await tx.stockMovement.findUnique({
+        where: { actorId_requestId: { actorId, requestId } },
+      });
+      if (prior) {
+        requireValid(
+          prior.sku === sku && prior.delta === delta,
+          'Adjustment key already used.',
+        );
+        return prior;
+      }
+      const v = await tx.variant.findUnique({ where: { sku } });
+      if (!v) throw new NotFoundException();
+      requireValid(
+        v.onHand + delta >= v.reserved && v.onHand + delta <= 1000000,
+        'Adjustment outside available stock limits.',
+      );
+      await tx.variant.update({
+        where: { sku },
+        data: { onHand: { increment: delta } },
+      });
+      return tx.stockMovement.create({
+        data: { sku, delta, actorId, requestId, action: 'ADJUST' },
+      });
+    });
+  }
+}

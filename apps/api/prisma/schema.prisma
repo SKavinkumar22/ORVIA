@@ -107,6 +107,10 @@ enum AuthEvent {
 // ==============================
 
 model User {
+  savedProducts SavedProduct[]
+  cart CartLine[]
+  orders StoreOrder[]
+  adjustments StockMovement[]
   progressEvents ProgressEvent[]
   assessmentEvents AssessmentEvent[]
   id              String     @id @default(uuid()) @db.Uuid
@@ -298,6 +302,7 @@ model SpacecraftFacility {
 }
 
 model Mission {
+  merchandise ProductMission[]
   training TrainingRequirement[]
   id            String @id @default(uuid()) @db.Uuid
   slug          String @unique @db.VarChar(80)
@@ -607,4 +612,144 @@ model AssessmentEvent {
   actor User @relation(fields:[actorId],references:[id])
   assessment DemoAssessment @relation(fields:[reservationId],references:[reservationId])
   @@index([reservationId,at])
+}
+
+enum StoreCategory {
+  APPAREL
+  EQUIPMENT
+  PERSONAL_CARE
+  NUTRITION
+  ACCESSORIES
+  COLLECTIBLES
+}
+
+model Product {
+  slug String @id
+  name String
+  category StoreCategory
+  summary String
+  description String
+  priceMinor Int
+  images String[]
+  featured Boolean @default(false)
+  essential Boolean @default(false)
+  active Boolean @default(true)
+  variants Variant[]
+  missions ProductMission[]
+  saved SavedProduct[]
+}
+
+model ProductMission {
+  slug String
+  missionId String @db.Uuid
+  product Product @relation(fields:[slug], references:[slug])
+  mission Mission @relation(fields:[missionId], references:[id])
+  @@id([slug,missionId])
+}
+
+model Variant {
+  sku String @id
+  slug String
+  label String
+  onHand Int
+  reserved Int @default(0)
+  product Product @relation(fields:[slug], references:[slug])
+  movements StockMovement[]
+  cart CartLine[]
+  lines OrderLine[]
+  @@unique([slug,label])
+}
+
+model SavedProduct {
+  userId String @db.Uuid
+  slug String
+  user User @relation(fields:[userId],references:[id])
+  product Product @relation(fields:[slug],references:[slug])
+  @@id([userId,slug])
+}
+
+model CartLine {
+  userId String @db.Uuid
+  sku String
+  quantity Int
+  quotedMinor Int
+  user User @relation(fields:[userId],references:[id])
+  variant Variant @relation(fields:[sku],references:[sku])
+  @@id([userId,sku])
+}
+
+enum StoreState {
+  PENDING_PAYMENT
+  CANCELLED
+  EXPIRED
+  PAYMENT_CONFIRMED
+}
+
+enum DeliveryMode {
+  SPACEPORT
+  SIMULATED_DELIVERY
+}
+
+model StoreOrder {
+  reference String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid
+  userId String @db.Uuid
+  cartHash String
+  totalMinor Int
+  currency String @default("USD") @db.Char(3)
+  preference DeliveryMode
+  state StoreState @default(PENDING_PAYMENT)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  user User @relation(fields:[userId],references:[id])
+  lines OrderLine[]
+  events StoreEvent[]
+  @@unique([userId,requestId])
+  @@index([state,expiresAt])
+  @@index([userId,createdAt])
+}
+
+model OrderLine {
+  reference String @db.Uuid
+  sku String
+  name String
+  label String
+  quantity Int
+  priceMinor Int
+  order StoreOrder @relation(fields:[reference],references:[reference])
+  variant Variant @relation(fields:[sku],references:[sku])
+  movements StockMovement[]
+  @@id([reference,sku])
+}
+
+model StoreEvent {
+  reference String @db.Uuid
+  state StoreState
+  at DateTime @default(now()) @db.Timestamptz(3)
+  order StoreOrder @relation(fields:[reference],references:[reference])
+  @@id([reference,state])
+}
+
+enum StockAction {
+  OPENING
+  ADJUST
+  HOLD
+  RELEASE
+}
+
+model StockMovement {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String? @db.Uuid
+  actorId String? @db.Uuid
+  reference String? @db.Uuid
+  sku String
+  action StockAction
+  delta Int
+  at DateTime @default(now()) @db.Timestamptz(3)
+  actor User? @relation(fields:[actorId],references:[id])
+  line OrderLine? @relation(fields:[reference,sku],references:[reference,sku])
+  variant Variant @relation(fields:[sku],references:[sku])
+  @@unique([actorId,requestId])
+  @@unique([reference,sku,action])
+  @@index([sku,at])
 }

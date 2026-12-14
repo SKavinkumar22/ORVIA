@@ -1,3 +1,4 @@
+import { SpaceStore } from '@/components/space-store'
 import { Training } from '@/components/training'
 import { PassengerProfileEditor } from '@/components/passenger/passenger-profile-editor'
 import DestinationExplorer from '@/components/destinations/destination-explorer'
@@ -152,6 +153,11 @@ export default function PassengerDashboard() {
       params.delete('traveler')
       if (panel === 'cancellation' && next !== panel) params.delete('section')
       params.delete('reference')
+      if (panel === 'commerce') {
+        params.delete('shop')
+        params.delete('product')
+        params.delete('order')
+      }
       params.set('panel', next)
       setSearchParams(params)
       window.scrollTo({ top: 0, behavior: 'instant' })
@@ -545,6 +551,7 @@ export default function PassengerDashboard() {
       return <DestinationExplorer />
     }
 
+    if (panel === 'commerce') return <SpaceStore key={profile.id} />
     if (panel === 'training' && reservationsEnabled) return <Training key={profile.id} />
     if (panel === 'fleet') return <SpacecraftCatalog />
     if ((panel === 'journeys' || panel === 'cancellation') && reservationsEnabled) return <MyJourneys key={panel} passengerId={profile.id}
@@ -571,7 +578,7 @@ export default function PassengerDashboard() {
   }
 
   return (
-    <section
+    <div
       className={`od-workspace${compactSidebar ? ' od-compact' : ''}`}
       style={{ '--orvia-dashboard-artwork': import.meta.env.ORVIA_DASHBOARD_ARTWORK } as CSSProperties}
     >
@@ -622,7 +629,7 @@ export default function PassengerDashboard() {
             onClick={() => void runAction(logout)}
           >
             <LogOut aria-hidden="true" />
-            Sign out
+            <span className="od-signout-label">Sign out</span>
           </button>
         </div>
       </header>
@@ -677,6 +684,6 @@ export default function PassengerDashboard() {
           </p>
         </main>
       </div>
-    </section>
+    </div>
   )
 }

@@ -1,3 +1,4 @@
+import { CommerceModule } from './commerce/commerce.module.js';
 import { TrainingModule } from './training/training.module.js';
 import { PassengerModule } from './passengers/passenger.module.js';
 import { Module } from '@nestjs/common';
@@ -19,6 +20,7 @@ import { ReservationsModule } from './reservations/reservation.module.js';
     MissionsModule,
     ReservationsModule,
     TrainingModule,
+    CommerceModule,
   ],
 
   controllers: [AppController],
