@@ -107,6 +107,9 @@ enum AuthEvent {
 // ==============================
 
 model User {
+  hospitalityEvents HospitalityEvent[]
+  boardingEvents BoardingEvent[]
+  checkInEvents CheckInEvent[]
   paymentAttempts PaymentAttempt[]
   savedProducts SavedProduct[]
   cart CartLine[]
@@ -464,6 +467,11 @@ model CabinConfiguration {
 }
 
 model Reservation {
+  preferences PassengerPreference?
+  hospitalityRequests HospitalityRequest[]
+  baggage PassengerBaggage?
+  departureChecklist DepartureChecklist?
+  passengerCheckIn PassengerCheckIn?
   paymentPlan PaymentPlan?
   paymentAttempts PaymentAttempt[]
   bookings Enrolment[]
@@ -802,4 +810,157 @@ model PaymentDue {
   attempts PaymentAttempt[]
   @@id([reservationId,sequence])
   @@index([dueAt])
+}
+
+model DepartureChecklist {
+  reservationId String @id @db.Uuid
+  simulationAcknowledged Boolean @default(false)
+  itineraryReviewed Boolean @default(false)
+  departureInstructionsReviewed Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+}
+
+model PassengerCheckIn {
+  boardingPass BoardingPass?
+  reservationId String @id @db.Uuid
+  reference String @unique @db.VarChar(40)
+  checkedInAt DateTime @default(now()) @db.Timestamptz(3)
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  events CheckInEvent[]
+}
+
+model CheckInEvent {
+  id BigInt @id @default(autoincrement())
+  reservationId String @db.Uuid
+  actorId String @db.Uuid
+  action String @db.VarChar(40)
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  checkIn PassengerCheckIn @relation(fields: [reservationId], references: [reservationId], onDelete: Restrict)
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([reservationId, occurredAt])
+  @@index([actorId, occurredAt])
+}
+
+enum BoardingState {
+  ISSUED
+  BOARDED
+  INVALIDATED
+}
+
+model BoardingPass {
+  reservationId String @id @db.Uuid
+  reference String @unique @db.VarChar(40)
+  state BoardingState @default(ISSUED)
+  issuedAt DateTime @default(now()) @db.Timestamptz(3)
+  boardedAt DateTime? @db.Timestamptz(3)
+  invalidatedAt DateTime? @db.Timestamptz(3)
+  checkIn PassengerCheckIn @relation(fields: [reservationId], references: [reservationId], onDelete: Restrict)
+  events BoardingEvent[]
+  @@index([state, issuedAt])
+}
+
+model BoardingEvent {
+  id BigInt @id @default(autoincrement())
+  reservationId String @db.Uuid
+  actorId String @db.Uuid
+  action BoardingState
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  pass BoardingPass @relation(fields: [reservationId], references: [reservationId], onDelete: Restrict)
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([reservationId, occurredAt])
+  @@index([actorId, occurredAt])
+}
+
+model PassengerBaggage {
+  reservationId String @id @db.Uuid
+  bags Int @default(0)
+  weightGrams Int @default(0)
+  acknowledged Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+}
+
+enum MealPreference {
+  STANDARD
+  VEGETARIAN
+  VEGAN
+  NO_PREFERENCE
+}
+
+enum BeveragePreference {
+  WATER
+  JUICE
+  TEA
+  COFFEE
+  NO_PREFERENCE
+}
+
+enum CabinLighting {
+  STANDARD
+  SOFT
+  REST
+}
+
+enum CabinTemperature {
+  STANDARD
+  COOL
+  WARM
+}
+
+enum EntertainmentPreference {
+  OBSERVATION
+  EDUCATIONAL
+  ENTERTAINMENT
+  QUIET
+  NO_PREFERENCE
+}
+
+enum HospitalityStatus {
+  REQUESTED
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+
+model PassengerPreference {
+  reservationId String @id @db.Uuid
+  meal MealPreference @default(NO_PREFERENCE)
+  beverage BeveragePreference @default(NO_PREFERENCE)
+  lighting CabinLighting @default(STANDARD)
+  temperature CabinTemperature @default(STANDARD)
+  entertainment EntertainmentPreference @default(NO_PREFERENCE)
+  quietRest Boolean @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+}
+
+model HospitalityRequest {
+  id String @id @default(uuid()) @db.Uuid
+  reservationId String @db.Uuid
+  requestId String @db.Uuid
+  serviceCode String @db.VarChar(40)
+  status HospitalityStatus @default(REQUESTED)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  events HospitalityEvent[]
+  @@unique([reservationId, requestId])
+  @@index([reservationId, status])
+  @@index([status, createdAt])
+}
+
+model HospitalityEvent {
+  id BigInt @id @default(autoincrement())
+  hospitalityRequestId String @db.Uuid
+  actorId String @db.Uuid
+  status HospitalityStatus
+  occurredAt DateTime @default(now()) @db.Timestamptz(3)
+  request HospitalityRequest @relation(fields: [hospitalityRequestId], references: [id], onDelete: Restrict)
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([hospitalityRequestId, occurredAt])
+  @@index([actorId, occurredAt])
 }

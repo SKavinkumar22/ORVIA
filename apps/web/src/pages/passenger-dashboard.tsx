@@ -1,3 +1,6 @@
+import { OverviewReadiness } from '@/components/overview-readiness'
+import { DepartureOperations } from '@/components/departure-operations'
+import { Departure } from '@/components/departure'
 import { Billing } from '@/components/billing'
 import { SpaceStore } from '@/components/space-store'
 import { Training } from '@/components/training'
@@ -62,6 +65,8 @@ const navigation = [
   { id: 'commerce', label: 'Space commerce', icon: ShoppingBag },
   { id: 'training', label: 'Training', icon: Activity },
   { id: 'billing', label: 'Billing', icon: Wallet },
+  { id: 'departure', label: 'Departure & hospitality', icon: Rocket },
+  { id: 'departure-operations', label: 'Departure operations', icon: ShieldCheck },
   { id: 'security', label: 'Security', icon: ShieldCheck },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'notifications', label: 'Notifications', icon: Bell },
@@ -70,7 +75,7 @@ const navigation = [
 type Panel = typeof navigation[number]['id']
 const navigationGroups: { label: string; items: Panel[] }[] = [
   { label: 'Explore', items: ['overview', 'destinations', 'fleet', 'journeys', 'cancellation'] },
-  { label: 'Services', items: ['commerce', 'training', 'billing'] },
+  { label: 'Services', items: ['commerce', 'training', 'billing', 'departure', 'departure-operations'] },
   { label: 'Account', items: ['profile', 'security', 'settings', 'notifications'] },
 ]
 
@@ -421,9 +426,12 @@ export default function PassengerDashboard() {
 
           <article className="od-stat">
             <Activity aria-hidden="true" />
-            <p>Training readiness</p>
-            <strong>Coming soon</strong>
-            <span>Training module in development</span>
+            <p>Mission readiness</p>
+            {data?.profile.role === 'CUSTOMER' ? (
+              <OverviewReadiness />
+            ) : (
+              <span>Available in passenger accounts.</span>
+            )}
           </article>
         </div>
 
@@ -554,6 +562,13 @@ export default function PassengerDashboard() {
     }
 
     if (panel === 'billing' && import.meta.env.VITE_SANDBOX_PAYMENTS === 'true') return <Billing key={profile.id} />
+    if (panel === 'departure-operations' && import.meta.env.VITE_DEPARTURE_ENABLED === 'true') {
+      return <DepartureOperations key={profile.id} role={profile.role} />
+    }
+
+    if (panel === 'departure' && import.meta.env.VITE_DEPARTURE_ENABLED === 'true' && profile.role === 'CUSTOMER') {
+      return <Departure key={profile.id} />
+    }
     if (panel === 'commerce') return <SpaceStore key={profile.id} />
     if (panel === 'training' && reservationsEnabled) return <Training key={profile.id} />
     if (panel === 'fleet') return <SpacecraftCatalog />
@@ -648,7 +663,20 @@ export default function PassengerDashboard() {
             {navigationGroups.map(group => (
               <div key={group.label} className="od-nav-group" role="group" aria-label={group.label}>
                 <p className="od-nav-group-label" aria-hidden="true">{group.label}</p>
-                {group.items.map(id => {
+                {group.items.filter(id => {
+                  if (id === 'departure') {
+                    return import.meta.env.VITE_DEPARTURE_ENABLED === 'true' &&
+                      data?.profile.role === 'CUSTOMER'
+                  }
+
+                  if (id === 'departure-operations') {
+                    return import.meta.env.VITE_DEPARTURE_ENABLED === 'true' &&
+                      (data?.profile.role === 'ADMIN' ||
+                       data?.profile.role === 'MISSION_MANAGER')
+                  }
+
+                  return true
+                }).map(id => {
                   const item = navigation.find(entry => entry.id === id)!
                   const Icon = item.icon
                   return <button key={id} type="button" className={`od-nav-button ${panel === id ? 'is-active' : ''}`}

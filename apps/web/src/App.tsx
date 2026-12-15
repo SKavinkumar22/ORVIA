@@ -10,7 +10,7 @@ const AccountPreview = lazy(
 )
 
 const PassengerDashboard = lazy(
-  () => import('@/pages/passenger-dashboard'),
+  () => import('@/pages/dashboard-entry'),
 )
 
 const InformationPage = lazy(

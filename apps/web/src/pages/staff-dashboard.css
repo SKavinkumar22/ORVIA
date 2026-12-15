@@ -1,0 +1,138 @@
+.osd-workspace {
+  min-height: 100vh;
+  background: #090810;
+  color: #f4f2fb;
+  font-family: 'Inter Variable', Inter, sans-serif;
+}
+
+.osd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 28px;
+  border-bottom: 1px solid #29243b;
+  background: #100e1b;
+}
+
+.osd-header p,
+.osd-eyebrow,
+.osd-footer {
+  color: #a9a2bb;
+  font-size: 12px;
+}
+
+.osd-header-actions,
+.osd-role {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.osd-role {
+  color: #c4b5fd;
+  font-size: 12px;
+}
+
+.osd-workspace svg {
+  flex-shrink: 0;
+}
+
+.osd-header-actions svg,
+.osd-sidebar nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+.osd-header button,
+.osd-sidebar nav a,
+.osd-state button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #f4f2fb;
+  border: 1px solid #3d3454;
+  border-radius: 10px;
+  background: #191529;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.osd-header button:focus-visible,
+.osd-sidebar a:focus-visible,
+.osd-state button:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 3px;
+}
+
+.osd-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: calc(100vh - 100px);
+}
+
+.osd-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px 18px;
+  border-right: 1px solid #29243b;
+  background: #100e1b;
+  min-width: 0;
+}
+
+.osd-account {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #30283f;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.osd-account small,
+.osd-sidebar small {
+  color: #b9b2ca;
+}
+
+.osd-sidebar nav a {
+  width: 100%;
+  background: #211936;
+  border-color: #65518a;
+}
+
+.osd-content {
+  min-width: 0;
+  padding: 28px;
+}
+
+.osd-state {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding: 32px;
+}
+
+.osd-footer {
+  margin-top: 28px;
+  line-height: 1.7;
+}
+
+@media (max-width: 800px) {
+  .osd-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .osd-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid #29243b;
+  }
+
+  .osd-header,
+  .osd-content {
+    padding: 16px;
+  }
+}

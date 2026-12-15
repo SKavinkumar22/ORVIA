@@ -1,3 +1,4 @@
+import { DepartureModule } from './departure/departure.module.js';
 import { CommerceModule } from './commerce/commerce.module.js';
 import { TrainingModule } from './training/training.module.js';
 import { PassengerModule } from './passengers/passenger.module.js';
@@ -21,6 +22,7 @@ import { ReservationsModule } from './reservations/reservation.module.js';
     ReservationsModule,
     TrainingModule,
     CommerceModule,
+    DepartureModule,
   ],
 
   controllers: [AppController],

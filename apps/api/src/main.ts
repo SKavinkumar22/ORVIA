@@ -72,7 +72,10 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   try {
-    await app.listen(port);
+    const host = process.env.HOST?.trim() ||
+      (isProduction ? '0.0.0.0' : '127.0.0.1');
+
+    await app.listen(port, host);
 
     Logger.log(
       `ORVIA API listening on port ${port}.`,
