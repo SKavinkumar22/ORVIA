@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import {
   ApiError,
   getProfile,
@@ -8,7 +7,7 @@ import {
   errorMessage,
   type Passenger,
 } from '@/lib/auth'
-import { DepartureOperations } from '@/components/departure-operations'
+import AdminWorkspace from './admin-workspace'
 import PassengerDashboard from './passenger-dashboard'
 import './staff-dashboard.css'
 
@@ -117,91 +116,12 @@ export default function DashboardEntry() {
     return <PassengerDashboard />
   }
 
-  const authorizedStaff =
-    user.role === 'ADMIN' ||
-    user.role === 'MISSION_MANAGER'
-
-  const departureEnabled =
-    import.meta.env.VITE_DEPARTURE_ENABLED === 'true'
-
   return (
-    <div className="osd-workspace">
-      <header className="osd-header">
-        <div>
-          <span className="wordmark">ORVIA<span>.</span></span>
-          <p>Operations command center</p>
-        </div>
-
-        <div className="osd-header-actions">
-          <span className="osd-role">
-            <ShieldCheck aria-hidden="true" />
-            {user.role.replaceAll('_', ' ')}
-          </span>
-
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void signOut()}
-          >
-            <LogOut aria-hidden="true" />
-            Sign out
-          </button>
-        </div>
-      </header>
-
-      <div className="osd-layout">
-        <aside className="osd-sidebar">
-          <p className="osd-eyebrow">STAFF WORKSPACE</p>
-
-          <div className="osd-account">
-            <UserRound aria-hidden="true" />
-            <strong>
-              {user.firstName} {user.lastName}
-            </strong>
-            <small>{user.email}</small>
-          </div>
-
-          {authorizedStaff && departureEnabled && (
-            <nav aria-label="Staff navigation">
-              <Link
-                to="/dashboard?panel=departure-operations"
-                aria-current="page"
-              >
-                <ShieldCheck aria-hidden="true" />
-                Departure operations
-              </Link>
-            </nav>
-          )}
-
-          <small>Authorized simulation personnel only.</small>
-        </aside>
-
-        <main className="osd-content">
-          {error && <p role="alert">{error}</p>}
-
-          {authorizedStaff && departureEnabled ? (
-            <DepartureOperations
-              key={user.id}
-              role={user.role}
-            />
-          ) : (
-            <section className="osd-state">
-              <h1>No operational workspace available</h1>
-              <p>
-                Your account is authenticated, but no
-                enabled operations module is available
-                for your assigned role.
-              </p>
-            </section>
-          )}
-
-          <footer className="osd-footer">
-            ORVIA is a fictional space travel simulation.
-            All operational actions remain subject to
-            server-side authorization and audit controls.
-          </footer>
-        </main>
-      </div>
-    </div>
+    <AdminWorkspace
+      user={user}
+      busy={busy}
+      error={error}
+      onSignOut={() => void signOut()}
+    />
   )
 }

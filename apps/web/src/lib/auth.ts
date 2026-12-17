@@ -323,6 +323,68 @@ export async function protectedRequest<T>(
   }
 }
 
+export async function protectedDownload(
+  path: string,
+  filename: 'orvia-simulated-payments.csv' | 'orvia-simulated-refunds.csv',
+): Promise<void> {
+  const currentGeneration = generation
+  if (
+    !await restoreSession() ||
+    currentGeneration !== generation ||
+    !accessToken
+  ) {
+    throw new ApiError('Please sign in to continue.', 401)
+  }
+
+  const request = (token: string) => fetch(`${API}${path}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${token}` },
+    credentials: 'include',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  })
+  const failure = async (response: Response) => {
+    const data = await response.clone().json().catch(() => null)
+    const message = Array.isArray(data?.message)
+      ? data.message.join(' ')
+      : typeof data?.message === 'string'
+        ? data.message
+        : 'Request could not be completed.'
+    return new ApiError(message, response.status)
+  }
+
+  const previousToken = accessToken
+  let response = await request(previousToken)
+  if (!response.ok) {
+    const error = await failure(response)
+    if (error.status !== 401 || currentGeneration !== generation) throw error
+    if (accessToken === previousToken && !await refreshSession()) throw error
+    if (currentGeneration !== generation || !accessToken) throw error
+    response = await request(accessToken)
+  }
+  if (!response.ok) throw await failure(response)
+  if (currentGeneration !== generation) {
+    throw new ApiError('Please sign in to continue.', 401)
+  }
+  if (!response.headers.get('content-type')?.toLowerCase().includes('text/csv')) {
+    throw new ApiError('The server did not return a CSV export.', 502)
+  }
+
+  const blob = await response.blob()
+  if (currentGeneration !== generation) {
+    throw new ApiError('Please sign in to continue.', 401)
+  }
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  anchor.hidden = true
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
 function clearSession() {
   discardAccessToken()
   generation++

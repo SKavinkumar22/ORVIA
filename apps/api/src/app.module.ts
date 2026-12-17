@@ -1,3 +1,4 @@
+import { AdministrationModule } from './administration/administration.module.js';
 import { DepartureModule } from './departure/departure.module.js';
 import { CommerceModule } from './commerce/commerce.module.js';
 import { TrainingModule } from './training/training.module.js';
@@ -25,6 +26,7 @@ import { CommunicationsModule } from './communications/communications.module.js'
     CommerceModule,
     DepartureModule,
     CommunicationsModule,
+    AdministrationModule,
   ],
 
   controllers: [AppController],

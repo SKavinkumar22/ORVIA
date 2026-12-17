@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { CsrfOriginGuard } from '../auth/guards/csrf-origin.guard.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
+import type { AuthenticatedRequest } from '../auth/types/authenticated-request.types.js';
 import { CreateDestinationDto, DestinationQueryDto, DestinationSlugDto, UpdateDestinationDto } from './destination.dto.js';
 import { DestinationsService } from './destinations.service.js';
 
@@ -45,14 +46,14 @@ export class DestinationsController {
   @Post()
   @UseGuards(CsrfOriginGuard, JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
-  create(@Body() body: CreateDestinationDto) {
-    return this.destinations.create(body);
+  create(@Req() request: AuthenticatedRequest, @Body() body: CreateDestinationDto) {
+    return this.destinations.create(request.auth.userId, body);
   }
 
   @Patch(':slug')
   @UseGuards(CsrfOriginGuard, JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
-  update(@Param() { slug }: DestinationSlugDto, @Body() body: UpdateDestinationDto) {
-    return this.destinations.update(slug, body);
+  update(@Req() request: AuthenticatedRequest, @Param() { slug }: DestinationSlugDto, @Body() body: UpdateDestinationDto) {
+    return this.destinations.update(request.auth.userId, slug, body);
   }
 }

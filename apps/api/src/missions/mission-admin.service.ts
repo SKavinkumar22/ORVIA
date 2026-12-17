@@ -17,6 +17,66 @@ import {
 export class MissionAdminService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async catalogue(slug: string) {
+    const mission = await this.prisma.mission.findUnique({
+      where: { slug },
+      select: {
+        slug: true,
+        name: true,
+        description: true,
+        status: true,
+        destination: { select: { slug: true } },
+        spacecraft: { select: { slug: true } },
+        itinerary: { select: { title: true, detail: true }, orderBy: { position: 'asc' } },
+        requirements: { select: { code: true, detail: true }, orderBy: { code: 'asc' } },
+        classes: {
+          select: { accommodation: true, travelClass: { select: { slug: true } } },
+          orderBy: { travelClass: { rank: 'asc' } },
+        },
+      },
+    });
+    if (!mission) throw new NotFoundException('Mission not found.');
+    return mission;
+  }
+
+  async departures(slug: string) {
+    const mission = await this.prisma.mission.findUnique({
+      where: { slug },
+      select: {
+        id: true,
+        departures: {
+          orderBy: [{ departureAt: 'asc' }, { id: 'asc' }],
+          take: 100,
+          select: {
+            id: true,
+            departureAt: true,
+            durationMinutes: true,
+            status: true,
+            currency: true,
+            requirements: { select: { code: true, detail: true }, orderBy: { code: 'asc' } },
+            inventory: {
+              select: {
+                capacity: true,
+                priceMinor: true,
+                missionClass: { select: { travelClass: { select: { slug: true } } } },
+              },
+              orderBy: { missionClass: { travelClass: { rank: 'asc' } } },
+            },
+          },
+        },
+      },
+    });
+    if (!mission) throw new NotFoundException('Mission not found.');
+    return mission.departures.map(({ inventory, ...departure }) => ({
+      ...departure,
+      inventory: inventory.map((row) => ({
+        travelClass: row.missionClass.travelClass.slug,
+        capacity: row.capacity,
+        priceMinor: row.priceMinor.toString(),
+      })),
+    }));
+  }
+
   private async audit<T>(
     actorId: string,
     action: string,

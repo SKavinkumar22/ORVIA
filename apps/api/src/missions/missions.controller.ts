@@ -1,4 +1,5 @@
 import {
+  Header,
   Body,
   Controller,
   Get,
@@ -97,6 +98,18 @@ export class MissionAdminController {
   @Get('missions')
   list(@Query() query: MissionQuery) {
     return this.catalog.list(query, true);
+  }
+
+  @Get('missions/:slug')
+  @Header('Cache-Control', 'no-store')
+  catalogueDetail(@Param() param: SlugParam) {
+    return this.admin.catalogue(param.slug);
+  }
+
+  @Get('missions/:slug/departures')
+  @Header('Cache-Control', 'no-store')
+  departureList(@Param() param: SlugParam) {
+    return this.admin.departures(param.slug);
   }
 
   @Put('spacecraft/:slug')

@@ -41,9 +41,20 @@ export class DestinationsService {
     return destination;
   }
 
-  async create(data: CreateDestinationDto) {
+  async create(actorId: string, data: CreateDestinationDto) {
     try {
-      return await this.prisma.destination.create({ data });
+      return await this.prisma.$transaction(async (tx) => {
+        const destination = await tx.destination.create({ data });
+        await tx.missionCatalogAudit.create({
+          data: {
+            actorId,
+            action: 'DESTINATION_CREATED',
+            subject: destination.slug,
+            changes: { fields: Object.keys(data).sort() },
+          },
+        });
+        return destination;
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException('Destination slug already exists.');
@@ -52,12 +63,31 @@ export class DestinationsService {
     }
   }
 
-  async update(slug: string, data: UpdateDestinationDto) {
+  async update(actorId: string, slug: string, data: UpdateDestinationDto) {
     if (data.featured === undefined && data.status === undefined) {
       throw new BadRequestException('Provide a destination status or featured flag.');
     }
     try {
-      return await this.prisma.destination.update({ where: { slug }, data });
+      return await this.prisma.$transaction(async (tx) => {
+        const destination = await tx.destination.update({ where: { slug }, data });
+        await tx.missionCatalogAudit.create({
+          data: {
+            actorId,
+            action: 'DESTINATION_UPDATED',
+            subject: slug,
+            changes: {
+              fields: Object.keys(data).sort(),
+              ...(data.status !== undefined
+                ? { status: data.status }
+                : {}),
+              ...(data.featured !== undefined
+                ? { featured: data.featured }
+                : {}),
+            },
+          },
+        });
+        return destination;
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
         throw new NotFoundException('Destination not found.');

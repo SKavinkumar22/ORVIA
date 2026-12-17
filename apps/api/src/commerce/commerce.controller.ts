@@ -5,6 +5,7 @@
   Header,
   Param,
   Post,
+  Patch,
   Query,
   Req,
   UseGuards,
@@ -26,6 +27,12 @@ import {
   OrderId,
   Page,
   PaidOrderCancellation,
+  CreateProduct,
+  UpdateProduct,
+  CreateVariant,
+  UpdateVariant,
+  ProductSlug,
+  ProductVariantParams,
 } from './commerce.dto.js';
 import { CommerceService } from './commerce.service.js';
 
@@ -101,5 +108,40 @@ export class CommerceController {
   @UseGuards(CsrfOriginGuard)
   adjust(@Req() r: Request, @Body() b: Adjustment) {
     return this.store.adjust(r.auth.userId, b);
+  }
+}
+
+@Controller('api/commerce/admin')
+@UseGuards(JwtAuthGuard, RolesGuard, ThrottlerGuard, CsrfOriginGuard)
+@UsePipes(
+  new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    validationError: { target: false, value: false },
+  }),
+)
+@Roles('ADMIN', 'INVENTORY_MANAGER')
+export class CommerceAdminController {
+  constructor(private readonly store: CommerceService) {}
+
+  @Post('products')
+  createProduct(@Body() body: CreateProduct) {
+    return this.store.createProduct(body);
+  }
+
+  @Patch('products/:slug')
+  updateProduct(@Param() params: ProductSlug, @Body() body: UpdateProduct) {
+    return this.store.updateProduct(params.slug, body);
+  }
+
+  @Post('products/:slug/variants')
+  addVariant(@Param() params: ProductSlug, @Body() body: CreateVariant) {
+    return this.store.addVariant(params.slug, body);
+  }
+
+  @Patch('products/:slug/variants/:sku')
+  updateVariant(@Param() params: ProductVariantParams, @Body() body: UpdateVariant) {
+    return this.store.updateVariant(params.slug, params.sku, body);
   }
 }

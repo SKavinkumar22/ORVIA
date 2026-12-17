@@ -4,9 +4,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { Adjustment, CartEdit, Purchase, Saved } from './commerce.dto.js';
+import type {
+  Adjustment,
+  CartEdit,
+  CreateProduct,
+  CreateVariant,
+  Purchase,
+  Saved,
+  UpdateProduct,
+  UpdateVariant,
+} from './commerce.dto.js';
 import { RefundService } from './refund.service.js';
 import { CommunicationsService } from '../communications/communications.service.js';
 
@@ -408,6 +417,80 @@ export class CommerceService {
   }
   inventory() {
     return this.run((tx) => tx.variant.findMany({ orderBy: { sku: 'asc' } }));
+  }
+  createProduct(input: CreateProduct) {
+    return this.run(async (tx) => {
+      try {
+        return await tx.product.create({
+          data: input,
+          select: { slug: true, name: true, category: true, active: true },
+        });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new ConflictException('Product slug already exists.');
+        }
+        throw error;
+      }
+    });
+  }
+  updateProduct(slug: string, input: UpdateProduct) {
+    return this.run(async (tx) => {
+      if (!Object.keys(input).length) {
+        throw new ConflictException('Provide at least one product field to update.');
+      }
+      try {
+        return await tx.product.update({
+          where: { slug },
+          data: input,
+          select: { slug: true, name: true, category: true, active: true, featured: true },
+        });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+          throw new NotFoundException('Product not found.');
+        }
+        throw error;
+      }
+    });
+  }
+  addVariant(slug: string, input: CreateVariant) {
+    return this.run(async (tx) => {
+      if (!(await tx.product.findUnique({ where: { slug }, select: { slug: true } }))) {
+        throw new NotFoundException('Product not found.');
+      }
+      try {
+        const variant = await tx.variant.create({
+          data: { sku: input.sku, slug, label: input.label, onHand: input.openingStock },
+          select: { sku: true, slug: true, label: true, onHand: true, reserved: true },
+        });
+        await tx.stockMovement.create({
+          data: { sku: input.sku, action: 'OPENING', delta: input.openingStock },
+        });
+        return variant;
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new ConflictException('Variant SKU or label already exists.');
+        }
+        throw error;
+      }
+    });
+  }
+  updateVariant(slug: string, sku: string, input: UpdateVariant) {
+    return this.run(async (tx) => {
+      const variant = await tx.variant.findFirst({ where: { slug, sku }, select: { sku: true } });
+      if (!variant) throw new NotFoundException('Product variant not found.');
+      try {
+        return await tx.variant.update({
+          where: { sku },
+          data: { label: input.label },
+          select: { sku: true, slug: true, label: true, onHand: true, reserved: true },
+        });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new ConflictException('Variant label already exists for this product.');
+        }
+        throw error;
+      }
+    });
   }
   adjust(actorId: string, { sku, delta, requestId }: Adjustment) {
     return this.run(async (tx) => {

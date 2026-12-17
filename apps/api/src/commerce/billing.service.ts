@@ -9,6 +9,7 @@ import { schedule } from './schedule.js';
 import type { Pay, Refund } from './billing.controller.js';
 import { RefundService } from './refund.service.js';
 import { CommunicationsService } from '../communications/communications.service.js';
+import { reservationFinancialBalance } from './financial-reconciliation.js';
 
 type Tx = Prisma.TransactionClient;
 function check(valid: unknown): asserts valid {
@@ -177,16 +178,22 @@ async function resources(tx: Tx, userId: string, now: Date, only?: Pay) {
       .filter((refund) => (refund.reservationId ?? refund.orderId) === x.id)
       .reduce((sum, refund) => sum + refund.amountMinor, 0n);
     const transferredCredit = x.transferredCreditMinor;
-    const netPaid =
-      paid.reduce((sum, attempt) => sum + attempt.amount, 0n) +
-      transferredCredit -
-      x.transferredOutMinor -
-      refunded;
     const closed = [
       'CANCELLED', 'EXPIRED', 'PAYMENT_CONFIRMED', 'PARTIALLY_REFUNDED',
       'REFUNDED', 'FULFILLED',
     ].includes(x.state);
-    const balance = closed ? 0n : x.total - netPaid;
+    const { netFundedMinor: netPaid, balanceMinor: balance } =
+      reservationFinancialBalance({
+        totalMinor: x.total,
+        successfulPaymentsMinor: paid.reduce(
+          (sum, attempt) => sum + attempt.amount,
+          0n,
+        ),
+        transferredInMinor: transferredCredit,
+        transferredOutMinor: x.transferredOutMinor,
+        refundedMinor: refunded,
+        closed,
+      });
     const state = closed
       ? x.state
       : balance === 0n && netPaid > 0n
