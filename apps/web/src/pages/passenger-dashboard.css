@@ -127,6 +127,25 @@
 .od-icon-button {
   width: 44px;
   padding: 10px;
+  position: relative;
+}
+
+.od-notification-count {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #0d0d14;
+  border-radius: 999px;
+  color: #160e28;
+  background: #d9bbf9;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .od-avatar {

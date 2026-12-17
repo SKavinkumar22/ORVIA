@@ -25,11 +25,15 @@ import {
   boardingEligible,
 } from './boarding.rules.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CommunicationsService } from '../communications/communications.service.js';
 import { checkInWindow, readiness } from './departure.rules.js';
 
 @Injectable()
 export class DepartureService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(
+    private readonly db: PrismaService,
+    private readonly communications: CommunicationsService,
+  ) {}
 
   private enabled() {
     if (process.env.ORVIA_DEPARTURE_ENABLED !== 'true') {
@@ -477,6 +481,14 @@ export class DepartureService {
           },
         },
       });
+      await this.communications.notify(tx, {
+        userId,
+        dedupeKey: 'check-in:' + id,
+        category: 'CHECK_IN',
+        title: 'Digital check-in complete',
+        body: 'Your simulated passenger check-in is complete. Review boarding details in Departure & hospitality.',
+        href: '/dashboard?panel=departure',
+      });
 
       return {
         reference: checkedIn.reference,
@@ -574,6 +586,16 @@ export class DepartureService {
           },
         },
       });
+      if (!existing) {
+        await this.communications.notify(tx, {
+          userId,
+          dedupeKey: 'boarding-pass-issued:' + id,
+          category: 'BOARDING',
+          title: 'Digital boarding pass issued',
+          body: 'A simulated boarding pass is available in Departure & hospitality.',
+          href: '/dashboard?panel=departure',
+        });
+      }
 
       return {
         simulation: true,
@@ -683,6 +705,14 @@ export class DepartureService {
           },
         },
       });
+      await this.communications.notify(tx, {
+        userId: owner.userId,
+        dedupeKey: 'boarding-complete:' + owner.reservationId,
+        category: 'BOARDING',
+        title: 'Passenger boarded',
+        body: 'Your simulated boarding event is recorded.',
+        href: '/dashboard?panel=departure',
+      });
 
       return {
         simulation: true,
@@ -736,6 +766,14 @@ export class DepartureService {
             },
           },
         },
+      });
+      await this.communications.notify(tx, {
+        userId: owner.userId,
+        dedupeKey: 'boarding-invalidated:' + owner.reservationId,
+        category: 'BOARDING',
+        title: 'Boarding pass invalidated',
+        body: 'Your simulated boarding pass is no longer valid. Review your journey in Departure & hospitality.',
+        href: '/dashboard?panel=departure',
       });
 
       return {

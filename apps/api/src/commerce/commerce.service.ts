@@ -3,10 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Adjustment, CartEdit, Purchase, Saved } from './commerce.dto.js';
+import { RefundService } from './refund.service.js';
+import { CommunicationsService } from '../communications/communications.service.js';
 
 type Tx = Prisma.TransactionClient;
 const pending = 'PENDING_PAYMENT';
@@ -91,7 +93,11 @@ async function owned(tx: Tx, userId: string, reference: string) {
 }
 @Injectable()
 export class CommerceService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(
+    private readonly db: PrismaService,
+    private readonly refunds: RefundService,
+    private readonly communications: CommunicationsService,
+  ) {}
   // One transaction-scoped lock across API workers for this small demonstration store.
   run<T>(work: (tx: Tx) => Promise<T>) {
     return this.db.$transaction(
@@ -280,6 +286,14 @@ export class CommerceService {
         });
       }
       await tx.cartLine.deleteMany({ where: { userId } });
+      await this.communications.notify(tx, {
+        userId,
+        dedupeKey: 'order-created:' + order.reference,
+        category: 'COMMERCE',
+        title: 'Order created',
+        body: 'Your simulated store order is awaiting payment. Review its payment deadline in Billing.',
+        href: '/dashboard?panel=commerce',
+      });
       return order;
     });
   }
@@ -312,7 +326,84 @@ export class CommerceService {
           order.state === 'CANCELLED' || order.state === 'EXPIRED',
           'Only pending orders can be cancelled.',
         );
+      const updated = await owned(tx, userId, id);
+      if (updated.state === 'CANCELLED') {
+        await this.communications.notify(tx, {
+          userId,
+          dedupeKey: 'order-cancelled:' + id,
+          category: 'COMMERCE',
+          title: 'Order cancelled',
+          body: 'Your unpaid simulated order was cancelled and its reserved stock was released.',
+          href: '/dashboard?panel=commerce',
+        });
+      }
+      return updated;
+    });
+  }
+  cancelPaid(
+    userId: string,
+    id: string,
+    input: { requestId: string; reason: string },
+  ) {
+    return this.run(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(717516)`;
+      const order = await owned(tx, userId, id);
+      if (order.state === 'REFUNDED') return order;
+      requireValid(
+        !order.fulfilledAt && order.state === 'PAYMENT_CONFIRMED' ||
+          (!order.fulfilledAt && order.state === 'PARTIALLY_REFUNDED'),
+        'Only paid, unfulfilled orders can be cancelled for a refund.',
+      );
+      const payments = await tx.paymentAttempt.findMany({
+        where: { orderId: id, userId, outcome: 'SUCCEEDED' },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      });
+      if (!payments.length) throw new NotFoundException('Successful order payment unavailable.');
+      for (const [index, payment] of payments.entries()) {
+        const existing = await tx.refundRecord.aggregate({
+          where: { paymentAttemptId: payment.id },
+          _sum: { amountMinor: true },
+        });
+        const remaining = payment.amount - (existing._sum.amountMinor ?? 0n);
+        if (remaining <= 0n) continue;
+        await this.refunds.issue(tx, userId, {
+          paymentAttemptId: payment.id,
+          requestId: index === 0 ? input.requestId : randomUUID(),
+          amountMinor: remaining.toString(),
+          reason: input.reason,
+        });
+      }
       return owned(tx, userId, id);
+    });
+  }
+  fulfill(id: string) {
+    return this.run(async (tx) => {
+      const order = await tx.storeOrder.findUnique({
+        where: { reference: id },
+        include: snapshot,
+      });
+      if (!order) throw new NotFoundException('Order unavailable.');
+      if (order.state === 'FULFILLED') return order;
+        requireValid(
+          ['PAYMENT_CONFIRMED', 'PARTIALLY_REFUNDED'].includes(order.state) && !order.fulfilledAt,
+          'Only paid, unfulfilled orders can be fulfilled.',
+        );
+      const fulfilledAt = await clock(tx);
+      const updated = await tx.storeOrder.update({
+        where: { reference: id },
+        data: { state: 'FULFILLED', fulfilledAt },
+        include: snapshot,
+      });
+      await tx.storeEvent.create({ data: { reference: id, state: 'FULFILLED', at: fulfilledAt } });
+      await this.communications.notify(tx, {
+        userId: order.userId,
+        dedupeKey: 'order-fulfilled:' + id,
+        category: 'COMMERCE',
+        title: 'Order fulfilled',
+        body: 'Your simulated store order has been marked fulfilled.',
+        href: '/dashboard?panel=commerce',
+      });
+      return updated;
     });
   }
   inventory() {

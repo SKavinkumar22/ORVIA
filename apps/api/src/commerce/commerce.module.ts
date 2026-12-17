@@ -5,10 +5,13 @@ import { AuthModule } from '../auth/auth.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { CommerceController } from './commerce.controller.js';
 import { CommerceService } from './commerce.service.js';
+import { RefundService } from './refund.service.js';
+import { CommunicationsModule } from '../communications/communications.module.js';
 
 @Module({
-  imports: [AuthModule, PrismaModule],
+  imports: [AuthModule, PrismaModule, CommunicationsModule],
   controllers: [CommerceController, BillingController],
-  providers: [CommerceService, BillingService],
+  providers: [CommerceService, BillingService, RefundService],
+  exports: [RefundService],
 })
 export class CommerceModule {}

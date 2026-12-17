@@ -6,7 +6,9 @@ import {
 import type { Prisma, PaymentAttempt } from '../generated/prisma/client.js';
 import { CommerceService, clock } from './commerce.service.js';
 import { schedule } from './schedule.js';
-import type { Pay } from './billing.controller.js';
+import type { Pay, Refund } from './billing.controller.js';
+import { RefundService } from './refund.service.js';
+import { CommunicationsService } from '../communications/communications.service.js';
 
 type Tx = Prisma.TransactionClient;
 function check(valid: unknown): asserts valid {
@@ -39,6 +41,8 @@ async function resources(tx: Tx, userId: string, now: Date, only?: Pay) {
             paymentPlan: {
               include: { dues: { orderBy: { sequence: 'asc' } } },
             },
+            changesTo: { select: { transferredCreditMinor: true } },
+            changesFrom: { select: { transferredCreditMinor: true } },
             inventory: {
               include: {
                 departure: { include: { mission: true } },
@@ -64,6 +68,13 @@ async function resources(tx: Tx, userId: string, now: Date, only?: Pay) {
         : {}),
     },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+  const refunds = await tx.refundRecord.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    include: {
+      paymentAttempt: { select: { snapshot: true, createdAt: true } },
+    },
   });
   const items = [
     ...trips.map((r) => {
@@ -114,6 +125,14 @@ async function resources(tx: Tx, userId: string, now: Date, only?: Pay) {
         state,
         choices,
         locked: !!plan,
+        transferredCreditMinor: r.changesTo.reduce(
+          (sum, change) => sum + change.transferredCreditMinor,
+          0n,
+        ),
+        transferredOutMinor: r.changesFrom.reduce(
+          (sum, change) => sum + change.transferredCreditMinor,
+          0n,
+        ),
         lines: people.map((p) => ({
           name:
             r.inventory.missionClass.travelClass.name +
@@ -126,6 +145,8 @@ async function resources(tx: Tx, userId: string, now: Date, only?: Pay) {
     }),
     ...orders.map((o) => ({
       kind: 'order',
+      transferredCreditMinor: 0n,
+      transferredOutMinor: 0n,
       id: o.reference,
       reference: o.reference,
       title: 'Space Store',
@@ -152,13 +173,35 @@ async function resources(tx: Tx, userId: string, now: Date, only?: Pay) {
       (a) =>
         (a.reservationId ?? a.orderId) === x.id && a.outcome === 'SUCCEEDED',
     );
-    const balance = x.total - paid.reduce((s, a) => s + a.amount, 0n);
+    const refunded = refunds
+      .filter((refund) => (refund.reservationId ?? refund.orderId) === x.id)
+      .reduce((sum, refund) => sum + refund.amountMinor, 0n);
+    const transferredCredit = x.transferredCreditMinor;
+    const netPaid =
+      paid.reduce((sum, attempt) => sum + attempt.amount, 0n) +
+      transferredCredit -
+      x.transferredOutMinor -
+      refunded;
+    const closed = [
+      'CANCELLED', 'EXPIRED', 'PAYMENT_CONFIRMED', 'PARTIALLY_REFUNDED',
+      'REFUNDED', 'FULFILLED',
+    ].includes(x.state);
+    const balance = closed ? 0n : x.total - netPaid;
+    const state = closed
+      ? x.state
+      : balance === 0n && netPaid > 0n
+        ? 'PAID'
+        : x.state;
     return {
       ...x,
       total: String(x.total),
       balance: String(balance),
+      paidMinor: String(netPaid),
+      refundedMinor: String(refunded),
+      transferredCreditMinor: String(transferredCredit),
+      transferredOutMinor: String(x.transferredOutMinor),
       next: paid.length + 1,
-      state: balance === 0n && paid.length ? 'PAID' : x.state,
+      state,
       choices: x.choices.map((list) =>
         list.map((d) => ({
           ...d,
@@ -168,12 +211,24 @@ async function resources(tx: Tx, userId: string, now: Date, only?: Pay) {
       ),
     };
   });
-  return { items, history: history.map(record), now };
+  return {
+    items,
+    history: history.map(record),
+    refunds: refunds.map((refund) => ({
+      ...refund,
+      amountMinor: refund.amountMinor.toString(),
+    })),
+    now,
+  };
 }
 
 @Injectable()
 export class BillingService {
-  constructor(private readonly store: CommerceService) {}
+  constructor(
+    private readonly store: CommerceService,
+    private readonly refundService: RefundService,
+    private readonly communications: CommunicationsService,
+  ) {}
   private run<T>(work: (tx: Tx) => Promise<T>) {
     if (process.env.ORVIA_SANDBOX_PAYMENTS !== 'true')
       throw new NotFoundException();
@@ -184,6 +239,20 @@ export class BillingService {
   }
   read(userId: string) {
     return this.run(async (tx) => resources(tx, userId, await clock(tx)));
+  }
+  refunds(userId: string) {
+    return this.run(async (tx) => ({
+      items: (await this.refundService.history(tx, userId)).map((refund) => ({
+        ...refund,
+        amountMinor: refund.amountMinor.toString(),
+      })),
+    }));
+  }
+  refund(userId: string, input: Refund) {
+    return this.run(async (tx) => {
+      const refund = await this.refundService.issue(tx, userId, input);
+      return { ...refund, amountMinor: refund.amountMinor.toString() };
+    });
   }
   pay(userId: string, b: Pay) {
     return this.run(async (tx) => {
@@ -305,6 +374,16 @@ export class BillingService {
         );
         await tx.storeEvent.create({
           data: { reference: x.id, state: 'PAYMENT_CONFIRMED' },
+        });
+      }
+      if (success) {
+        await this.communications.notify(tx, {
+          userId,
+          dedupeKey: 'payment-confirmed:' + result.id,
+          category: 'PAYMENT',
+          title: 'Simulated payment confirmed',
+          body: 'A sandbox payment of ' + result.amount.toString() + ' minor units was recorded. No real money was transferred.',
+          href: '/dashboard?panel=billing',
         });
       }
       return record(result);

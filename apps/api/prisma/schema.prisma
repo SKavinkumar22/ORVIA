@@ -102,6 +102,31 @@ enum AuthEvent {
   ROLE_CHANGED
 }
 
+enum RefundStatus {
+  SUCCEEDED
+}
+
+enum NotificationCategory {
+  RESERVATION
+  PAYMENT
+  TRAINING
+  CANCELLATION
+  REFUND
+  RESCHEDULING
+  CHECK_IN
+  BOARDING
+  COMMERCE
+  ANNOUNCEMENT
+}
+
+enum CommunicationState {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  SUPPRESSED
+}
+
 // ==============================
 // USER MANAGEMENT
 // ==============================
@@ -115,6 +140,11 @@ model User {
   cart CartLine[]
   orders StoreOrder[]
   adjustments StockMovement[]
+  refunds RefundRecord[]
+  notifications Notification[]
+  communicationOutbox CommunicationOutbox[]
+  reservationChanges ReservationChange[] @relation("ReservationChangeOwner")
+  cancellationRecords CancellationRecord[]
   progressEvents ProgressEvent[]
   assessmentEvents AssessmentEvent[]
   id              String     @id @default(uuid()) @db.Uuid
@@ -131,6 +161,7 @@ model User {
   updatedAt       DateTime   @updatedAt
 
   passengerProfile        PassengerProfile?
+  emailPreference         EmailPreference?
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
@@ -474,6 +505,10 @@ model Reservation {
   passengerCheckIn PassengerCheckIn?
   paymentPlan PaymentPlan?
   paymentAttempts PaymentAttempt[]
+  refunds RefundRecord[]
+  cancellation CancellationRecord?
+  changesFrom ReservationChange[] @relation("ReservationChangeOriginal")
+  changesTo ReservationChange[] @relation("ReservationChangeReplacement")
   bookings Enrolment[]
   assessment DemoAssessment?
   id            String @id @default(uuid()) @db.Uuid
@@ -694,6 +729,9 @@ enum StoreState {
   CANCELLED
   EXPIRED
   PAYMENT_CONFIRMED
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FULFILLED
 }
 
 enum DeliveryMode {
@@ -703,6 +741,7 @@ enum DeliveryMode {
 
 model StoreOrder {
   paymentAttempts PaymentAttempt[]
+  refunds RefundRecord[]
   reference String @id @default(uuid()) @db.Uuid
   requestId String @db.Uuid
   userId String @db.Uuid
@@ -711,6 +750,7 @@ model StoreOrder {
   currency String @default("USD") @db.Char(3)
   preference DeliveryMode
   state StoreState @default(PENDING_PAYMENT)
+  fulfilledAt DateTime? @db.Timestamptz(3)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   expiresAt DateTime @db.Timestamptz(3)
   user User @relation(fields:[userId],references:[id])
@@ -748,6 +788,7 @@ enum StockAction {
   ADJUST
   HOLD
   RELEASE
+  RESTOCK
 }
 
 model StockMovement {
@@ -768,6 +809,7 @@ model StockMovement {
 }
 
 model PaymentAttempt {
+  refunds RefundRecord[]
   instalment PaymentDue? @relation(fields:[reservationId,sequence],references:[reservationId,sequence],onDelete:Restrict,onUpdate:Restrict)
   id String @id @default(uuid()) @db.Uuid
   requestId String @db.Uuid
@@ -810,6 +852,111 @@ model PaymentDue {
   attempts PaymentAttempt[]
   @@id([reservationId,sequence])
   @@index([dueAt])
+}
+
+model RefundRecord {
+  id               String       @id @default(uuid()) @db.Uuid
+  requestId        String       @db.Uuid
+  userId           String       @db.Uuid
+  paymentAttemptId String       @db.Uuid
+  reservationId    String?      @db.Uuid
+  orderId          String?      @db.Uuid
+  amountMinor      BigInt
+  currency         String       @db.Char(3)
+  status           RefundStatus @default(SUCCEEDED)
+  reason           String       @db.VarChar(240)
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  paymentAttempt   PaymentAttempt @relation(fields: [paymentAttemptId], references: [id], onDelete: Restrict)
+  reservation      Reservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  order            StoreOrder?  @relation(fields: [orderId], references: [reference], onDelete: Restrict)
+
+  @@unique([userId, requestId])
+  @@index([reservationId, createdAt])
+  @@index([orderId, createdAt])
+  @@index([paymentAttemptId, createdAt])
+  @@map("refund_records")
+}
+
+model CancellationRecord {
+  reservationId     String      @id @db.Uuid
+  userId            String      @db.Uuid
+  requestId         String      @db.Uuid
+  reason            String      @db.VarChar(240)
+  refundAmountMinor BigInt      @default(0)
+  refundCapMinor    BigInt      @default(0)
+  cancelledAt       DateTime    @default(now()) @db.Timestamptz(3)
+  user              User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  reservation       Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@index([userId, cancelledAt])
+  @@unique([userId, requestId])
+  @@map("cancellation_records")
+}
+
+model ReservationChange {
+  id                       String      @id @default(uuid()) @db.Uuid
+  userId                   String      @db.Uuid
+  requestId                String      @db.Uuid
+  originalReservationId    String      @db.Uuid
+  replacementReservationId String      @db.Uuid
+  priceDifferenceMinor     BigInt
+  transferredCreditMinor   BigInt      @default(0)
+  createdAt                DateTime    @default(now()) @db.Timestamptz(3)
+  user                     User        @relation("ReservationChangeOwner", fields: [userId], references: [id], onDelete: Restrict)
+  originalReservation      Reservation @relation("ReservationChangeOriginal", fields: [originalReservationId], references: [id], onDelete: Restrict)
+  replacementReservation   Reservation @relation("ReservationChangeReplacement", fields: [replacementReservationId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, requestId])
+  @@unique([replacementReservationId])
+  @@index([originalReservationId, createdAt])
+  @@map("reservation_changes")
+}
+
+model Notification {
+  id        String               @id @default(uuid()) @db.Uuid
+  userId    String               @db.Uuid
+  dedupeKey String               @db.VarChar(180)
+  category  NotificationCategory
+  title     String               @db.VarChar(120)
+  body      String               @db.VarChar(1000)
+  href      String?              @db.VarChar(300)
+  createdAt DateTime             @default(now()) @db.Timestamptz(3)
+  readAt    DateTime?            @db.Timestamptz(3)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model EmailPreference {
+  userId            String   @id @db.Uuid
+  transactionalEmail Boolean @default(true)
+  announcementEmail Boolean  @default(false)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("email_preferences")
+}
+
+model CommunicationOutbox {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String               @db.Uuid
+  dedupeKey   String               @unique @db.VarChar(180)
+  category    NotificationCategory
+  payload     Json
+  state       CommunicationState  @default(PENDING)
+  attempts    Int                  @default(0)
+  availableAt DateTime             @default(now()) @db.Timestamptz(3)
+  deliveredAt DateTime?            @db.Timestamptz(3)
+  lastError   String?              @db.VarChar(300)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(3)
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([state, availableAt])
+  @@map("communication_outbox")
 }
 
 model DepartureChecklist {

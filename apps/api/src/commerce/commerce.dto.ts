@@ -8,6 +8,9 @@
   Min,
   Max,
   NotEquals,
+  IsString,
+  MinLength,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 export class Saved {
@@ -33,6 +36,10 @@ export class Adjustment extends StockKey {
 }
 export class OrderId {
   @IsUUID('4') id!: string;
+}
+export class PaidOrderCancellation {
+  @IsUUID('4') requestId!: string;
+  @IsString() @MinLength(3) @MaxLength(240) reason!: string;
 }
 export class Page {
   @Type(() => Number) @IsInt() @Min(1) @Max(100000) page = 1;

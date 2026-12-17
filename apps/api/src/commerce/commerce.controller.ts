@@ -25,6 +25,7 @@ import {
   Adjustment,
   OrderId,
   Page,
+  PaidOrderCancellation,
 } from './commerce.dto.js';
 import { CommerceService } from './commerce.service.js';
 
@@ -76,6 +77,18 @@ export class CommerceController {
   @UseGuards(CsrfOriginGuard)
   cancel(@Req() r: Request, @Param() p: OrderId) {
     return this.store.cancel(r.auth.userId, p.id);
+  }
+  @Post('orders/:id/cancel-paid')
+  @UseGuards(CsrfOriginGuard)
+  @Throttle({ default: { ttl: 60000, limit: 8 } })
+  cancelPaid(@Req() r: Request, @Param() p: OrderId, @Body() b: PaidOrderCancellation) {
+    return this.store.cancelPaid(r.auth.userId, p.id, b);
+  }
+  @Post('orders/:id/fulfill')
+  @Roles('ADMIN', 'INVENTORY_MANAGER')
+  @UseGuards(CsrfOriginGuard)
+  fulfill(@Param() p: OrderId) {
+    return this.store.fulfill(p.id);
   }
   @Get('inventory')
   @Roles('ADMIN', 'INVENTORY_MANAGER')

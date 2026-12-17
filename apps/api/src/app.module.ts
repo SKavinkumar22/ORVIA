@@ -11,6 +11,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { DestinationsModule } from './destinations/destinations.module.js';
 import { MissionsModule } from './missions/missions.module.js';
 import { ReservationsModule } from './reservations/reservation.module.js';
+import { CommunicationsModule } from './communications/communications.module.js';
 
 @Module({
   imports: [PassengerModule,
@@ -23,6 +24,7 @@ import { ReservationsModule } from './reservations/reservation.module.js';
     TrainingModule,
     CommerceModule,
     DepartureModule,
+    CommunicationsModule,
   ],
 
   controllers: [AppController],

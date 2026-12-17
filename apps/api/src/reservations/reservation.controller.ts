@@ -8,7 +8,7 @@ import { CsrfOriginGuard } from '../auth/guards/csrf-origin.guard.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import type { AuthenticatedRequest } from '../auth/types/authenticated-request.types.js';
-import { ConfirmReservationDto, CreateHoldDto, HoldIdDto, ReferenceDto } from './reservation.dto.js';
+import { CancelReservationDto, ConfirmReservationDto, CreateHoldDto, HoldIdDto, ReferenceDto, RescheduleDto, RescheduleTargetDto } from './reservation.dto.js';
 import { ReservationService } from './reservation.service.js';
 
 const validation = new ValidationPipe({
@@ -73,8 +73,23 @@ export class ReservationController {
   @Post(':reference/cancel')
   @HttpCode(200)
   @UseGuards(CsrfOriginGuard)
-  cancel(@Req() req: AuthenticatedRequest, @Param() {reference}: ReferenceDto) {
-    return this.reservations.cancel(req.auth.userId, reference);
+  cancel(@Req() req: AuthenticatedRequest, @Param() {reference}: ReferenceDto, @Body() body: CancelReservationDto) {
+    return this.reservations.cancel(req.auth.userId, reference, body);
+  }
+
+  @Post(':reference/reschedule/quote')
+  @UseGuards(CsrfOriginGuard)
+  @Throttle({ default: { ttl, limit: 12 } })
+  quoteReschedule(@Req() req: AuthenticatedRequest, @Param() {reference}: ReferenceDto, @Body() body: RescheduleTargetDto) {
+    return this.reservations.rescheduleQuote(req.auth.userId, reference, body);
+  }
+
+  @Post(':reference/reschedule')
+  @HttpCode(200)
+  @UseGuards(CsrfOriginGuard)
+  @Throttle({ default: { ttl, limit: 8 } })
+  reschedule(@Req() req: AuthenticatedRequest, @Param() {reference}: ReferenceDto, @Body() body: RescheduleDto) {
+    return this.reservations.reschedule(req.auth.userId, reference, body);
   }
 
   @Get(':reference')

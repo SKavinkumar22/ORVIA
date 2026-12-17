@@ -374,6 +374,15 @@ function OrderInfo({ order }: { order: Order }) {
       {order.state === 'CANCELLED' && (
         <p>Order cancelled. Reserved stock released. No payment was taken.</p>
       )}
+      {order.state === 'PARTIALLY_REFUNDED' && (
+        <p>A partial simulated refund has been recorded. The order remains unfulfilled.</p>
+      )}
+      {order.state === 'REFUNDED' && (
+        <p>Order cancelled and refunded in the simulation. Eligible stock was restored; no real money was transferred.</p>
+      )}
+      {order.state === 'FULFILLED' && (
+        <p>This order has been fulfilled and is no longer eligible for cancellation or refund.</p>
+      )}
       {order.state === 'EXPIRED' && (
         <p>
           The 15-minute hold ended. Stock was released. Start a new order to try
@@ -1187,7 +1196,7 @@ export function SpaceStore() {
           (current ? (
             <>
               <OrderInfo order={current} />
-              {import.meta.env.VITE_SANDBOX_PAYMENTS === 'true' && (current.state === 'PENDING_PAYMENT' || current.state === 'PAYMENT_CONFIRMED') && (
+              {import.meta.env.VITE_SANDBOX_PAYMENTS === 'true' && (current.state === 'PENDING_PAYMENT' || current.state === 'PAYMENT_CONFIRMED' || current.state === 'PARTIALLY_REFUNDED') && (
                 <div className="ss-row">
                   <button className="dx-primary" onClick={() => navigate({panel:'billing',pay:current.reference})}>
                     {current.state === 'PENDING_PAYMENT' ? 'Proceed to payment' : 'View sandbox receipt'}
@@ -1216,6 +1225,22 @@ export function SpaceStore() {
                     }}
                   >
                     Cancel order
+                  </button>
+                )}
+                {(current.state === 'PAYMENT_CONFIRMED' || current.state === 'PARTIALLY_REFUNDED') && (
+                  <button
+                    className="dx-chip"
+                    onClick={() => {
+                      if (window.confirm('Cancel this paid, unfulfilled order and record a simulated refund? No real money will be transferred.')) {
+                        void write(
+                          'orders/' + reference + '/cancel-paid',
+                          { requestId: crypto.randomUUID(), reason: 'Passenger requested paid order cancellation.' },
+                          'Order cancellation and simulated refund recorded.',
+                        )
+                      }
+                    }}
+                  >
+                    Cancel and refund order
                   </button>
                 )}
               </div>

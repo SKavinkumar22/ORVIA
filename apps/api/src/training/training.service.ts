@@ -5,6 +5,7 @@
 } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CommunicationsService } from '../communications/communications.service.js';
 import type {
   Assessment,
   Attendance,
@@ -72,7 +73,10 @@ async function traveller(tx: Tx, id: string, userId?: string, write = false) {
 
 @Injectable()
 export class TrainingService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(
+    private readonly db: PrismaService,
+    private readonly communications: CommunicationsService,
+  ) {}
   async list(userId: string) {
     const rows = await this.db.reservation.findMany({
       where: { userId, status: 'CONFIRMED', partyLeaderId: null },
@@ -243,6 +247,14 @@ export class TrainingService {
           events: { create: { actorId: userId, state: 'SCHEDULED' } },
         },
       });
+      await this.communications.notify(tx, {
+        userId,
+        dedupeKey: 'training-booking:' + requestId,
+        category: 'TRAINING',
+        title: 'Training session booked',
+        body: 'Your simulated training session is scheduled. Review its time and location in Training.',
+        href: '/dashboard?panel=training',
+      });
       return { bookingId: requestId };
     });
   }
@@ -290,6 +302,14 @@ export class TrainingService {
               now >= ends)),
       );
       await this.record(tx, b.id, actor, state);
+      await this.communications.notify(tx, {
+        userId: row.userId,
+        dedupeKey: 'training-state:' + b.id + ':' + state,
+        category: 'TRAINING',
+        title: 'Training status updated',
+        body: 'A simulated training session status changed to ' + state.toLowerCase().replaceAll('_', ' ') + '.',
+        href: '/dashboard?panel=training',
+      });
       return { state };
     });
   }
@@ -309,6 +329,14 @@ export class TrainingService {
         where: { reservationId: id },
         create: { reservationId: id, ...data },
         update: data,
+      });
+      await this.communications.notify(tx, {
+        userId: row.userId,
+        dedupeKey: 'training-assessment:' + id + ':' + state,
+        category: 'TRAINING',
+        title: 'Readiness review updated',
+        body: 'Your simulated readiness review is now ' + state.toLowerCase().replaceAll('_', ' ') + '.',
+        href: '/dashboard?panel=training',
       });
       return { state };
     });

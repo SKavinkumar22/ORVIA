@@ -5,6 +5,7 @@ import { Billing } from '@/components/billing'
 import { SpaceStore } from '@/components/space-store'
 import { Training } from '@/components/training'
 import { PassengerProfileEditor } from '@/components/passenger/passenger-profile-editor'
+import { ConciergePanel, NotificationCenter } from '@/components/passenger/communications'
 import DestinationExplorer from '@/components/destinations/destination-explorer'
 import SpacecraftCatalog from '@/components/destinations/spacecraft-catalog'
 import { MyJourneys, UpcomingReservationCount } from '@/components/reservations/reservation-experience'
@@ -34,12 +35,14 @@ import {
   ArrowUpRight,
   CheckCircle,
   Clock,
+  MessageCircle,
 } from 'lucide-react'
 
 import {
   ApiError,
   errorMessage,
   getSessions,
+  protectedRequest,
   logout,
   logoutAll,
   revokeSession,
@@ -70,13 +73,14 @@ const navigation = [
   { id: 'security', label: 'Security', icon: ShieldCheck },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'concierge', label: 'Passenger concierge', icon: MessageCircle },
 ] as const
 
 type Panel = typeof navigation[number]['id']
 const navigationGroups: { label: string; items: Panel[] }[] = [
   { label: 'Explore', items: ['overview', 'destinations', 'fleet', 'journeys', 'cancellation'] },
   { label: 'Services', items: ['commerce', 'training', 'billing', 'departure', 'departure-operations'] },
-  { label: 'Account', items: ['profile', 'security', 'settings', 'notifications'] },
+  { label: 'Account', items: ['profile', 'security', 'settings', 'notifications', 'concierge'] },
 ]
 
 const fieldLabels: Record<string, string> = {
@@ -94,6 +98,7 @@ export default function PassengerDashboard() {
 
   const [data, setData] = useState<ProfileResponse | null>(null)
   const [sessions, setSessions] = useState<DeviceSession[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
   const [searchParams, setSearchParams] = useSearchParams()
   const panel = navigation.find(item => item.id === searchParams.get('panel'))?.id ?? 'overview'
   const [menuOpen, setMenuOpen] = useState(false)
@@ -151,6 +156,15 @@ export default function PassengerDashboard() {
       window.removeEventListener('orvia:logout', onLogout)
     }
   }, [navigate])
+
+  useEffect(() => {
+    if (loading) return
+    let active = true
+    protectedRequest<{ count: number }>('/api/notifications/unread-count').then(result => {
+      if (active) setUnreadCount(result.count)
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [loading, panel])
 
   function selectPanel(next: Panel) {
     if (next !== panel || searchParams.has('ticket')) {
@@ -501,33 +515,9 @@ export default function PassengerDashboard() {
     }
 
     if (panel === 'notifications') {
-      return (
-        <section className="od-panel od-coming-soon">
-          <Bell className="od-panel-icon" aria-hidden="true" />
-
-          <p className="od-eyebrow">
-            PASSENGER COMMUNICATIONS
-          </p>
-
-          <h1>Notifications</h1>
-
-          <h2>No notifications to display</h2>
-
-          <p className="od-muted">
-            The notification delivery module is not yet
-            connected. Future mission and account updates
-            will appear here when it becomes available.
-          </p>
-
-          <button
-            className="od-button"
-            onClick={() => selectPanel('overview')}
-          >
-            Return to overview
-          </button>
-        </section>
-      )
+      return <NotificationCenter changed={setUnreadCount} />
     }
+    if (panel === 'concierge') return <ConciergePanel />
 
     if (panel === 'security') {
       return (
@@ -627,10 +617,12 @@ export default function PassengerDashboard() {
         <div className="od-topbar-actions">
           <button
             className="od-icon-button"
-            aria-label="Notifications"
+            aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+            title={unreadCount ? `${unreadCount} unread notifications` : 'Notifications'}
             onClick={() => selectPanel('notifications')}
           >
             <Bell aria-hidden="true" />
+            {unreadCount > 0 && <span className="od-notification-count" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
 
           <button

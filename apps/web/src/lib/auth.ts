@@ -44,6 +44,59 @@ export class ApiError extends Error {
 }
 
 let accessToken: string | null = null
+let accessExpiresAt = 0
+let accessRenewAt = 0
+
+function discardAccessToken() {
+  accessToken = null
+  accessExpiresAt = 0
+  accessRenewAt = 0
+}
+
+function acceptAccessToken(
+  response: AuthResponse,
+  requestStartedAt: number,
+): boolean {
+  if (
+    typeof response.accessToken !== 'string' ||
+    !response.accessToken ||
+    !Number.isSafeInteger(response.expiresIn) ||
+    response.expiresIn <= 0
+  ) {
+    discardAccessToken()
+    return false
+  }
+
+  const lifetime = response.expiresIn * 1000
+  const renewalMargin = Math.min(
+    30_000,
+    Math.floor(lifetime / 5),
+  )
+
+  const expiresAt = requestStartedAt + lifetime
+
+  if (
+    !Number.isSafeInteger(expiresAt) ||
+    expiresAt <= Date.now()
+  ) {
+    discardAccessToken()
+    return false
+  }
+
+  accessToken = response.accessToken
+  accessExpiresAt = expiresAt
+  accessRenewAt = expiresAt - renewalMargin
+
+  return true
+}
+
+function hasUsableAccessToken(): boolean {
+  return Boolean(
+    accessToken &&
+    Date.now() < accessRenewAt &&
+    Date.now() < accessExpiresAt,
+  )
+}
 let refreshPromise: Promise<boolean> | null = null
 let generation = 0
 
@@ -53,7 +106,7 @@ const channel = typeof BroadcastChannel !== 'undefined'
 
 channel?.addEventListener('message', (event) => {
   if (event.data === 'logout') {
-    accessToken = null
+    discardAccessToken()
     generation++
     window.dispatchEvent(new Event('orvia:logout'))
   }
@@ -139,23 +192,26 @@ export async function login(
   password: string,
 ) {
   return authLock(async () => {
+    const requestStartedAt = Date.now()
+
     const response = await send<AuthResponse>(
       '/login',
       'POST',
       { email, password },
     )
 
-    if (!response.accessToken) {
+    generation++
+
+    if (!acceptAccessToken(response, requestStartedAt)) {
       throw new Error('Authentication failed.')
     }
-
-    generation++
-    accessToken = response.accessToken
   })
 }
 
 export function restoreSession(): Promise<boolean> {
-  if (accessToken) {
+  if (refreshPromise) return refreshPromise
+
+  if (hasUsableAccessToken()) {
     return Promise.resolve(true)
   }
 
@@ -173,6 +229,8 @@ function refreshSession(): Promise<boolean> {
     }
 
     try {
+      const requestStartedAt = Date.now()
+
       const response = await send<AuthResponse>(
         '/refresh',
         'POST',
@@ -182,11 +240,13 @@ function refreshSession(): Promise<boolean> {
         return false
       }
 
-      accessToken = response.accessToken || null
-
-      return Boolean(accessToken)
+      return acceptAccessToken(response, requestStartedAt)
     } catch (error) {
-      accessToken = null
+      if (currentGeneration !== generation) {
+        return false
+      }
+
+      discardAccessToken()
 
       if (
         error instanceof ApiError &&
@@ -209,7 +269,13 @@ export async function protectedRequest<T>(
   method = 'GET',
   body?: object,
 ): Promise<T> {
-  if (!accessToken && !await restoreSession()) {
+  const currentGeneration = generation
+
+  if (
+    !await restoreSession() ||
+    currentGeneration !== generation ||
+    !accessToken
+  ) {
     throw new ApiError(
       'Please sign in to continue.',
       401,
@@ -217,7 +283,6 @@ export async function protectedRequest<T>(
   }
 
   const previousToken = accessToken
-  const currentGeneration = generation
 
   try {
     return await send<T>(
@@ -242,6 +307,13 @@ export async function protectedRequest<T>(
       throw error
     }
 
+    if (
+      currentGeneration !== generation ||
+      !accessToken
+    ) {
+      throw error
+    }
+
     return send<T>(
       path,
       method,
@@ -252,7 +324,7 @@ export async function protectedRequest<T>(
 }
 
 function clearSession() {
-  accessToken = null
+  discardAccessToken()
   generation++
   channel?.postMessage('logout')
   window.dispatchEvent(new Event('orvia:logout'))

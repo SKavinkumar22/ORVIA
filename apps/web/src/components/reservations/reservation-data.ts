@@ -41,6 +41,12 @@ export type Reservation = Cabin & {
   canCancel?: boolean
   confirmedAt?: string | null
   cancelledAt?: string | null
+  cancellationReason?: string | null
+  cancellationRefundBasisPoints?: number
+  estimatedRefundMinor?: string
+  refundAmountMinor?: string
+  rescheduledFrom?: string | null
+  rescheduledTo?: string | null
   serverTime: string
   expiresAt: string
 }
