@@ -179,4 +179,4 @@ GitHub: [SKavinkumar22](https://github.com/SKavinkumar22)
 
 ---
 
-**ORVIA — Engineering the Future of Interplanetary Experiences.**
+**ORVIA — Explore beyond Earth.**
