@@ -1,5 +1,11 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Request, Response, NextFunction } from 'express';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { brevoConfig, usesBrevoMail } from './communications/brevo-mail.js';
 import { config } from 'dotenv';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
@@ -20,23 +26,33 @@ async function bootstrap() {
   }
 
   const isProduction = process.env.NODE_ENV === 'production';
-  const mailMode = process.env.ORVIA_SMTP_MODE;
+  if (isProduction) {
+    const origin = new URL(process.env.FRONTEND_URL ?? process.env.RENDER_EXTERNAL_URL ?? '');
+    if (origin.protocol !== 'https:' || origin.username || origin.password ||
+        origin.pathname !== '/' || origin.search || origin.hash) {
+      throw new Error('Production HTTPS frontend origin required.');
+    }
+    process.env.FRONTEND_URL = origin.origin;
+    if (!usesBrevoMail()) throw new Error('Production Brevo transport required.');
+    brevoConfig();
+  }
+  const mailMode = usesBrevoMail() ? 'brevo-https' : process.env.ORVIA_SMTP_MODE;
   Logger.log(
-    `SMTP mode: ${mailMode === 'mailpit' || mailMode === 'brevo' ? mailMode : isProduction ? 'configured provider' : 'development defaults or environment'}`,
+    `Email delivery mode: ${mailMode === 'mailpit' || mailMode === 'brevo' || mailMode === 'brevo-https' ? mailMode : isProduction ? 'configured provider' : 'development defaults or environment'}`,
     'Mail',
   );
 
   const allowedOrigins = (
     process.env.CORS_ORIGINS ??
     (isProduction
-      ? ''
+      ? process.env.FRONTEND_URL ?? ''
       : 'http://localhost:5173,http://localhost:4173')
   )
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     abortOnError: false,
   });
 
@@ -68,6 +84,25 @@ async function bootstrap() {
     credentials: true,
     maxAge: 600,
   });
+
+  if (isProduction) {
+    const webRoot = fileURLToPath(new URL('../../web/dist/', import.meta.url));
+    const index = join(webRoot, 'index.html');
+    if (!existsSync(index) || existsSync(join(webRoot, 'api'))) {
+      throw new Error('Production web build is missing or contains API-conflicting paths.');
+    }
+    app.useStaticAssets(webRoot, { index: false, maxAge: 0 });
+    app.use((request: Request, response: Response, next: NextFunction) => {
+      const path = request.path;
+      if ((request.method === 'GET' || request.method === 'HEAD') &&
+          !/^\/api(?:\/|$)/i.test(path) && !path.includes('.') && request.accepts('html')) {
+        response.setHeader('Cache-Control', 'no-store');
+        response.sendFile(index);
+        return;
+      }
+      next();
+    });
+  }
 
   app.enableShutdownHooks();
 

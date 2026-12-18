@@ -15,9 +15,20 @@ export class PrismaService
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
-    const connectionString = process.env.DATABASE_URL?.trim();
+    let connectionString = process.env.DATABASE_URL?.trim();
     if (!connectionString) {
       throw new Error('DATABASE_URL must be configured.');
+    }
+
+    if (process.env.NODE_ENV === 'production') {
+      const url = new URL(connectionString);
+      if (!['postgres:', 'postgresql:'].includes(url.protocol) ||
+          url.searchParams.has('host')) {
+        throw new Error('Invalid production database connection.');
+      }
+      url.searchParams.delete('uselibpqcompat');
+      url.searchParams.set('sslmode', 'verify-full');
+      connectionString = url.href;
     }
 
     super({

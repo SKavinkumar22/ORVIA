@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { isIP } from 'node:net';
 import nodemailer from 'nodemailer';
+import { sendBrevoMail, usesBrevoMail } from '../../communications/brevo-mail.js';
 
 @Injectable()
 export class AuthMailService {
@@ -10,6 +11,7 @@ export class AuthMailService {
     purpose: 'verify' | 'reset',
     token: string,
   ): Promise<void> {
+    const brevo = usesBrevoMail();
     const development =
       process.env.NODE_ENV === 'development';
 
@@ -26,9 +28,9 @@ export class AuthMailService {
       (development ? 'http://localhost:5173' : '');
 
     if (
-      !host || !from || !frontendUrl ||
-      !Number.isInteger(port) ||
-      port < 1 || port > 65535
+      !frontendUrl || (!brevo && (
+        !host || !from || !Number.isInteger(port) || port < 1 || port > 65535
+      ))
     ) {
       throw new Error('Email delivery is not configured.');
     }
@@ -52,11 +54,11 @@ export class AuthMailService {
     const username = process.env.SMTP_USER;
     const password = process.env.SMTP_PASSWORD;
 
-    if (Boolean(username) !== Boolean(password)) {
+    if (!brevo && Boolean(username) !== Boolean(password)) {
       throw new Error('Incomplete SMTP credentials.');
     }
 
-    const transport = nodemailer.createTransport({
+    const transport = brevo ? null : nodemailer.createTransport({
       host,
       port,
       secure: port === 465,
@@ -75,14 +77,14 @@ export class AuthMailService {
     try {
       const verification = purpose === 'verify';
 
-      await transport.sendMail({
+      const message = {
         from,
         to: email,
         subject: verification
           ? 'ORVIA | Verify your passenger account'
           : 'ORVIA | Reset your password',
         text: [
-          'ORVIA — Journey Beyond Earth',
+          'ORVIA - Journey Beyond Earth',
           '',
           verification
             ? 'Verify your passenger account using the link below.'
@@ -97,12 +99,14 @@ export class AuthMailService {
           'If you did not request this, ignore this email.',
           'ORVIA is a fictional travel simulation platform.',
         ].join('\n'),
-      });
+      };
+      if (transport) await transport.sendMail(message);
+      else await sendBrevoMail(message);
     } catch {
-      this.logger.warn('Account email delivery failed. Check the configured SMTP provider.');
+      this.logger.warn('Account email delivery failed. Check the configured email provider.');
       throw new Error('Account email delivery failed.');
     } finally {
-      transport.close();
+      transport?.close();
     }
   }
 }

@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import nodemailer from 'nodemailer';
+import { sendBrevoMail, usesBrevoMail } from './brevo-mail.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 type OutboxMessage = {
@@ -19,6 +20,15 @@ function localMailpitConfig() {
     Boolean(process.env.SMTP_FROM);
 }
 
+function productionMailConfig() {
+  return process.env.NODE_ENV === 'production' && usesBrevoMail() &&
+    process.env.ORVIA_OUTBOX_ENABLED === 'true';
+}
+
+function outboxEnabled() {
+  return localMailpitConfig() || productionMailConfig();
+}
+
 @Injectable()
 export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(OutboxWorker.name);
@@ -28,7 +38,7 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly prisma: PrismaService) {}
 
   onModuleInit() {
-    if (!localMailpitConfig()) return;
+    if (!outboxEnabled()) return;
     this.timer = setInterval(() => void this.drain(), 5_000);
     this.timer.unref();
     void this.drain();
@@ -84,6 +94,8 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
         where: { id: message.userId },
         select: {
           email: true,
+          status: true,
+          emailVerifiedAt: true,
           emailPreference: {
             select: { transactionalEmail: true, announcementEmail: true },
           },
@@ -92,14 +104,15 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
       const enabled = message.category === 'ANNOUNCEMENT'
         ? destination?.emailPreference?.announcementEmail ?? false
         : destination?.emailPreference?.transactionalEmail ?? true;
-      if (!destination?.email || !enabled) {
+      if (!destination?.email || !enabled || (productionMailConfig() &&
+        (destination.status !== 'ACTIVE' || !destination.emailVerifiedAt))) {
         await this.mark(message.id, 'SUPPRESSED', {
           lastError: 'Suppressed by current account communication preference.',
         });
         return;
       }
 
-      const transport = nodemailer.createTransport({
+      const transport = productionMailConfig() ? null : nodemailer.createTransport({
         host: '127.0.0.1',
         port: 1025,
         secure: false,
@@ -110,25 +123,27 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
       try {
         const title = message.payload.title ?? 'ORVIA passenger update';
         const body = message.payload.body ?? 'There is a new update in your passenger workspace.';
-        const href = message.payload.href
-          ? new URL(message.payload.href, process.env.FRONTEND_URL ?? 'http://localhost:5173').toString()
-          : undefined;
-        await transport.sendMail({
+        const base = new URL(process.env.FRONTEND_URL ?? 'http://localhost:5173');
+        const target = message.payload.href ? new URL(message.payload.href, base) : undefined;
+        const href = target?.origin === base.origin ? target.toString() : undefined;
+        const mail = {
           from: process.env.SMTP_FROM,
           to: destination.email,
           messageId: '<' + message.id + '@orvia.local>',
           subject: 'ORVIA | ' + title,
           text: [
-            'ORVIA — passenger simulation update',
+            'ORVIA - passenger simulation update',
             '',
             body,
             ...(href ? ['', 'Open your passenger workspace: ' + href] : []),
             '',
             'This is a fictional travel simulation. No real payment or service has been performed.',
           ].join('\n'),
-        });
+        };
+        if (transport) await transport.sendMail(mail);
+        else await sendBrevoMail(mail);
       } finally {
-        transport.close();
+        transport?.close();
       }
       await this.mark(message.id, 'SENT', { deliveredAt: new Date(), lastError: null });
     } catch {
@@ -136,14 +151,14 @@ export class OutboxWorker implements OnModuleInit, OnModuleDestroy {
       const delay = Math.min(60_000 * 2 ** Math.max(0, message.attempts - 1), 3_600_000);
       await this.mark(message.id, terminal ? 'FAILED' : 'PENDING', {
         availableAt: new Date(Date.now() + delay),
-        lastError: 'Mailpit delivery failed; retry scheduled when permitted.',
+        lastError: 'Email provider delivery failed; retry scheduled when permitted.',
       });
       this.logger.warn('Outbox delivery failed; no credentials or message contents were logged.');
     }
   }
 
   private async drain() {
-    if (this.running || !localMailpitConfig()) return;
+    if (this.running || !outboxEnabled()) return;
     this.running = true;
     try {
       for (let count = 0; count < 10; count += 1) {

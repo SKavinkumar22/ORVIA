@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: orvia
+    runtime: node
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    buildCommand: bash scripts/build-production.sh
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/health/database
+    envVars:
+      - key: NODE_VERSION
+        value: "26.14.0"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_ACCESS_TTL_SECONDS
+        value: "900"
+      - key: JWT_REFRESH_TTL_SECONDS
+        value: "604800"
+      - key: JWT_ISSUER
+        value: orvia
+      - key: JWT_AUDIENCE
+        value: orvia-passengers
+      - key: ORVIA_MAIL_TRANSPORT
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: ORVIA_OUTBOX_ENABLED
+        value: "true"
+      - key: ORVIA_RESERVATIONS_ENABLED
+        value: "true"
+      - key: ORVIA_SANDBOX_PAYMENTS
+        value: "true"
+      - key: ORVIA_DEPARTURE_ENABLED
+        value: "true"
